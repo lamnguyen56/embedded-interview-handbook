@@ -8,6 +8,43 @@ _Cập nhật: 2026‑11‑14_
 
 ---
 
+## 📑 MỤC LỤC TỔNG HỢP
+
+> **Cấu trúc tài liệu:** **6 Phần Chuyên đề (19 Câu hỏi Phỏng vấn Embedded Linux & Automotive)** + **3 Phụ lục Thực chiến**
+
+- **[PHẦN 1: LINUX KERNEL ARCHITECTURE & BUILD (LO1, LO2)](#phần-1-linux-kernel-architecture--build-lo1-lo2)**
+  - [Câu 1: Kernel Space vs. User Space & System Call](#câu-1-kernel-space-vs-user-space--system-call)
+  - [Câu 2: Cross-compile Kernel cho Board Đích](#câu-2-cross-compile-kernel-cho-board-đích)
+  - [Câu 3: Kernel Build Xong Nhưng Không Chạy Trên Board](#câu-3-kernel-build-xong-nhưng-không-chạy-trên-board)
+- **[PHẦN 2: BOOT PROCESS & SYSTEM DEBUGGING (LO3)](#phần-2-boot-process--system-debugging-lo3)**
+  - [Câu 4: Chuỗi Boot — Bootloader → Kernel → Init → Userspace](#câu-4-chuỗi-boot--bootloader--kernel--init--userspace)
+  - [Câu 5: Board Dừng Ở "Starting kernel..." — Phân Tích & Debug](#câu-5-board-dừng-ở-starting-kernel--phân-tích--debug)
+  - [Câu 6: Dùng Serial Console và U-Boot Để Xác Định Lỗi Boot](#câu-6-dùng-serial-console-và-u-boot-để-xác-định-lỗi-boot)
+- **[PHẦN 3: YOCTO PROJECT / BUILDROOT (LO4–LO7)](#phần-3-yocto-project--buildroot-lo4lo7)**
+  - [Câu 7: Layer, Recipe và BitBake — Cách Image Được Build](#câu-7-layer-recipe-và-bitbake--cách-image-được-build)
+  - [Câu 8: Viết Recipe Cơ Bản & Đưa Package Vào Image](#câu-8-viết-recipe-cơ-bản--đưa-package-vào-image)
+  - [Câu 9: Tích Hợp BSP Layer Cho Board Mới](#câu-9-tích-hợp-bsp-layer-cho-board-mới)
+  - [Câu 10: Khi Nào Chọn Buildroot Thay Vì Yocto?](#câu-10-khi-nào-chọn-buildroot-thay-vì-yocto)
+- **[PHẦN 4: DEVICE DRIVER DEVELOPMENT (LO8–LO10)](#phần-4-device-driver-development-lo8lo10)**
+  - [Câu 11: Character, Block, Network Device — So Sánh Chi Tiết](#câu-11-character-block-network-device--so-sánh-chi-tiết)
+  - [Câu 12: Viết Kernel Module GPIO/I2C/SPI](#câu-12-viết-kernel-module-gpioi2cspi)
+  - [Câu 13: Debug Module Load Lỗi / Kernel Panic](#câu-13-debug-module-load-lỗi--kernel-panic)
+- **[PHẦN 5: AUTOMOTIVE PROTOCOLS — CAN BUS (LO11, LO12)](#phần-5-automotive-protocols--can-bus-lo11-lo12)**
+  - [Câu 14: Cấu Trúc CAN Frame, Arbitration & Error Handling](#câu-14-cấu-trúc-can-frame-arbitration--error-handling)
+  - [Câu 15: Cấu Hình SocketCAN & Sử Dụng can-utils](#câu-15-cấu-hình-socketcan--sử-dụng-can-utils)
+  - [Câu 16: Hai ECU Gửi Cùng Lúc / Bus Lỗi Nhiều](#câu-16-hai-ecu-gửi-cùng-lúc--bus-lỗi-nhiều)
+- **[PHẦN 6: V4L2 / GSTREAMER (LO13–LO15)](#phần-6-v4l2--gstreamer-lo13lo15)**
+  - [Câu 17: Kiểm Tra Camera & V4L2 Workflow](#câu-17-kiểm-tra-camera--v4l2-workflow)
+  - [Câu 18: GStreamer Pipeline — Capture, Xử Lý, Hiển Thị](#câu-18-gstreamer-pipeline--capture-xử-lý-hiển-thị)
+  - [Câu 19: Camera Lùi / Camera 360 — Thiết Kế Hệ Thống Automotive](#câu-19-camera-lùi--camera-360--thiết-kế-hệ-thống-automotive)
+
+- **[PHỤ LỤC](#phụ-lục)**
+  - [A. Bảng Tổng Hợp Các Lệnh Debug Hay Dùng](#a-bảng-tổng-hợp-các-lệnh-debug-hay-dùng)
+  - [B. Checklist Trước Khi Vào Phỏng Vấn](#b-checklist-trước-khi-vào-phỏng-vấn)
+  - [C. Mẹo Trả Lời Phỏng Vấn](#c-mẹo-trả-lời-phỏng-vấn)
+
+---
+
 # PHẦN 1: LINUX KERNEL ARCHITECTURE & BUILD (LO1, LO2)
 
 ---
