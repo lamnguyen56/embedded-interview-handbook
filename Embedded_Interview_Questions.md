@@ -6,6 +6,104 @@
 
 ---
 
+## 📑 MỤC LỤC TỔNG HỢP
+
+> **Tổng quan nội dung:** **61 Câu hỏi Phỏng vấn Chuyên sâu** (7 chuyên đề) & **20 Bài Live Coding Thực chiến Embedded C**
+
+- **[📘 PHẦN 1: CÂU HỎI PHỎNG VẤN EMBEDDED SOFTWARE](#phần-1-câu-hỏi-phỏng-vấn-embedded-software)**
+  - **[1. Ngôn ngữ C/C++ cho Embedded](#1-ngôn-ngữ-cc-cho-embedded)** *(12 câu)*
+    - [Câu 1: Pointer là gì? Giải thích sự khác nhau giữa pointer, pointer to pointer, và void pointer.](#câu-1-pointer-là-gì-giải-thích-sự-khác-nhau-giữa-pointer-pointer-to-pointer-và-void-pointer)
+    - [Câu 2: Function pointer là gì? Cho ví dụ ứng dụng trong embedded.](#câu-2-function-pointer-là-gì-cho-ví-dụ-ứng-dụng-trong-embedded)
+    - [Câu 3: Function pointer array là gì? Cho ví dụ ứng dụng.](#câu-3-function-pointer-array-là-gì-cho-ví-dụ-ứng-dụng)
+    - [Câu 4: Giải thích memory layout của một chương trình C (stack, heap, data, bss, text).](#câu-4-giải-thích-memory-layout-của-một-chương-trình-c-stack-heap-data-bss-text)
+    - [Câu 5: Giải thích `volatile`, `const`, `static`, `extern` trong embedded C.](#câu-5-giải-thích-volatile-const-static-extern-trong-embedded-c)
+    - [Câu 6: Struct padding và alignment là gì? Làm sao tối ưu kích thước struct?](#câu-6-struct-padding-và-alignment-là-gì-làm-sao-tối-ưu-kích-thước-struct)
+    - [Câu 7: Bitfield trong C là gì? Ưu nhược điểm khi dùng trong embedded?](#câu-7-bitfield-trong-c-là-gì-ưu-nhược-điểm-khi-dùng-trong-embedded)
+    - [Câu 8: Macro vs Inline function — khi nào dùng cái nào?](#câu-8-macro-vs-inline-function--khi-nào-dùng-cái-nào)
+    - [Câu 9: Dynamic memory allocation trong embedded — vấn đề gì cần lưu ý?](#câu-9-dynamic-memory-allocation-trong-embedded--vấn-đề-gì-cần-lưu-ý)
+    - [Câu 10: Callback function là gì? Cho ví dụ trong embedded.](#câu-10-callback-function-là-gì-cho-ví-dụ-trong-embedded)
+    - [Câu 11: Sự khác nhau giữa `#include <header.h>` và `#include "header.h"`?](#câu-11-sự-khác-nhau-giữa-include-headerh-và-include-headerh)
+    - [Câu 12: Giải thích sự khác nhau giữa `const int *p`, `int *const p`, và `const int *const p`.](#câu-12-giải-thích-sự-khác-nhau-giữa-const-int-p-int-const-p-và-const-int-const-p)
+  - **[2. RTOS & Bare-metal](#2-rtos--bare-metal)** *(11 câu)*
+    - [Câu 1: Phân biệt Task, Thread và Process.](#câu-1-phân-biệt-task-thread-và-process)
+    - [Câu 2: Giải thích các thuật toán scheduling trong RTOS.](#câu-2-giải-thích-các-thuật-toán-scheduling-trong-rtos)
+    - [Câu 3: Mutex vs Semaphore — khác nhau thế nào?](#câu-3-mutex-vs-semaphore--khác-nhau-thế-nào)
+    - [Câu 4: Priority Inversion là gì? Cách giải quyết?](#câu-4-priority-inversion-là-gì-cách-giải-quyết)
+    - [Câu 5: Deadlock là gì? Điều kiện và cách phòng tránh?](#câu-5-deadlock-là-gì-điều-kiện-và-cách-phòng-tránh)
+    - [Câu 6: ISR (Interrupt Service Routine) — Quy tắc viết ISR trong embedded?](#câu-6-isr-interrupt-service-routine--quy-tắc-viết-isr-trong-embedded)
+    - [Câu 7: Spinlock là gì? Khi nào dùng Spinlock thay vì Mutex?](#câu-7-spinlock-là-gì-khi-nào-dùng-spinlock-thay-vì-mutex)
+    - [Câu 8: Context Switching là gì? Quá trình diễn ra thế nào?](#câu-8-context-switching-là-gì-quá-trình-diễn-ra-thế-nào)
+    - [Câu 9: Watchdog Timer là gì? Các loại watchdog?](#câu-9-watchdog-timer-là-gì-các-loại-watchdog)
+    - [Câu 10: Timer trong embedded — các mode hoạt động?](#câu-10-timer-trong-embedded--các-mode-hoạt-động)
+    - [Câu 11: Bare-metal vs RTOS — khi nào chọn cái nào?](#câu-11-bare-metal-vs-rtos--khi-nào-chọn-cái-nào)
+  - **[3. Communication Protocols](#3-communication-protocols)** *(10 câu)*
+    - [Câu 1: Giao thức I2C hoạt động như thế nào? Giải thích chi tiết.](#câu-1-giao-thức-i2c-hoạt-động-như-thế-nào-giải-thích-chi-tiết)
+    - [Câu 2: Giao thức SPI — các mode hoạt động và cách kết nối.](#câu-2-giao-thức-spi--các-mode-hoạt-động-và-cách-kết-nối)
+    - [Câu 3: UART — Cách hoạt động, baud rate, flow control.](#câu-3-uart--cách-hoạt-động-baud-rate-flow-control)
+    - [Câu 4: CAN Bus — Arbitration, Error handling, CAN FD.](#câu-4-can-bus--arbitration-error-handling-can-fd)
+    - [Câu 5: So sánh CAN, CAN FD, LIN. Khi nào dùng giao thức nào?](#câu-5-so-sánh-can-can-fd-lin-khi-nào-dùng-giao-thức-nào)
+    - [Câu 6: IPC (Inter-Process Communication) — Các phương pháp phổ biến.](#câu-6-ipc-inter-process-communication--các-phương-pháp-phổ-biến)
+    - [Câu 7: Bit stuffing trong CAN là gì? Tại sao cần?](#câu-7-bit-stuffing-trong-can-là-gì-tại-sao-cần)
+    - [Câu 8: I2C có thể giao tiếp tối đa bao nhiêu slave? Giải thích 7-bit và 10-bit addressing.](#câu-8-i2c-có-thể-giao-tiếp-tối-đa-bao-nhiêu-slave-giải-thích-7-bit-và-10-bit-addressing)
+    - [Câu 9: SPI — Giải thích daisy-chain connection và multi-slave.](#câu-9-spi--giải-thích-daisy-chain-connection-và-multi-slave)
+    - [Câu 10: Giải thích giao thức FPDLink III (liên quan đến kinh nghiệm ứng viên).](#câu-10-giải-thích-giao-thức-fpdlink-iii-liên-quan-đến-kinh-nghiệm-ứng-viên)
+  - **[4. Embedded Linux](#4-embedded-linux)** *(10 câu)*
+    - [Câu 1: Giải thích quá trình boot của Linux Embedded.](#câu-1-giải-thích-quá-trình-boot-của-linux-embedded)
+    - [Câu 2: Device Tree là gì? Tại sao cần Device Tree?](#câu-2-device-tree-là-gì-tại-sao-cần-device-tree)
+    - [Câu 3: Kernel module là gì? Cách viết và load kernel module.](#câu-3-kernel-module-là-gì-cách-viết-và-load-kernel-module)
+    - [Câu 4: Character Device Driver — Cách viết driver đơn giản.](#câu-4-character-device-driver--cách-viết-driver-đơn-giản)
+    - [Câu 5: Virtual Memory và MMU trong Linux Embedded.](#câu-5-virtual-memory-và-mmu-trong-linux-embedded)
+    - [Câu 6: Yocto Project — Khái niệm và workflow.](#câu-6-yocto-project--khái-niệm-và-workflow)
+    - [Câu 7: V4L2 framework là gì? (liên quan đến kinh nghiệm ứng viên)](#câu-7-v4l2-framework-là-gì-liên-quan-đến-kinh-nghiệm-ứng-viên)
+    - [Câu 8: DLT (Diagnostic Log and Trace) là gì? (liên quan đến kinh nghiệm ứng viên)](#câu-8-dlt-diagnostic-log-and-trace-là-gì-liên-quan-đến-kinh-nghiệm-ứng-viên)
+    - [Câu 9: Phân biệt user space và kernel space trong Linux.](#câu-9-phân-biệt-user-space-và-kernel-space-trong-linux)
+    - [Câu 10: Linux A/B Partition Update là gì? (liên quan đến kinh nghiệm ứng viên)](#câu-10-linux-ab-partition-update-là-gì-liên-quan-đến-kinh-nghiệm-ứng-viên)
+  - **[5. Automotive Specific](#5-automotive-specific)** *(8 câu)*
+    - [Câu 1: A-SPICE là gì? Giải thích quy trình SWE.1 đến SWE.6.](#câu-1-a-spice-là-gì-giải-thích-quy-trình-swe1-đến-swe6)
+    - [Câu 2: V-Model trong phát triển phần mềm automotive.](#câu-2-v-model-trong-phát-triển-phần-mềm-automotive)
+    - [Câu 3: MISRA C là gì? Cho ví dụ một số rules quan trọng.](#câu-3-misra-c-là-gì-cho-ví-dụ-một-số-rules-quan-trọng)
+    - [Câu 4: Functional Safety (ISO 26262) — Khái niệm cơ bản.](#câu-4-functional-safety-iso-26262--khái-niệm-cơ-bản)
+    - [Câu 5: AUTOSAR là gì? Kiến trúc AUTOSAR Classic vs Adaptive.](#câu-5-autosar-là-gì-kiến-trúc-autosar-classic-vs-adaptive)
+    - [Câu 6: MISRA C — Rule về pointer arithmetic. Tại sao cần hạn chế?](#câu-6-misra-c--rule-về-pointer-arithmetic-tại-sao-cần-hạn-chế)
+    - [Câu 7: Giải thích Diagnostic Communication trong Automotive (UDS/OBD).](#câu-7-giải-thích-diagnostic-communication-trong-automotive-udsobd)
+    - [Câu 8: Giải thích System Profiling trong Embedded Linux.](#câu-8-giải-thích-system-profiling-trong-embedded-linux)
+  - **[6. Hardware & Debugging](#6-hardware--debugging)** *(7 câu)*
+    - [Câu 1: Multi-core architecture — Giải thích A53, A7, R5 trong automotive SoC.](#câu-1-multi-core-architecture--giải-thích-a53-a7-r5-trong-automotive-soc)
+    - [Câu 2: Memory-Mapped I/O là gì?](#câu-2-memory-mapped-io-là-gì)
+    - [Câu 3: JTAG/SWD debugging — Giải thích.](#câu-3-jtagswd-debugging--giải-thích)
+    - [Câu 4: PicoScope — Cách sử dụng trong automotive testing.](#câu-4-picoscope--cách-sử-dụng-trong-automotive-testing)
+    - [Câu 5: CANoe — Giải thích cách sử dụng trong system testing.](#câu-5-canoe--giải-thích-cách-sử-dụng-trong-system-testing)
+    - [Câu 6: GDB — Các lệnh debug quan trọng trong embedded.](#câu-6-gdb--các-lệnh-debug-quan-trọng-trong-embedded)
+    - [Câu 7: SoC (System on Chip) — Các thành phần chính.](#câu-7-soc-system-on-chip--các-thành-phần-chính)
+  - **[7. Software Engineering](#7-software-engineering)** *(3 câu)*
+    - [Câu 1: Git branching strategies — Gitflow vs Trunk-based.](#câu-1-git-branching-strategies--gitflow-vs-trunk-based)
+    - [Câu 2: Unit Testing trong Embedded — Strategies và frameworks.](#câu-2-unit-testing-trong-embedded--strategies-và-frameworks)
+    - [Câu 3: Build systems — CMake vs Make.](#câu-3-build-systems--cmake-vs-make)
+
+- **[📘 PHẦN 2: CÂU HỎI LIVE CODING (20 BÀI THỰC CHIẾN EMBEDDED C)](#phần-2-câu-hỏi-live-coding-20-bài-thực-chiến-embedded-c)**
+  - [Bài 1: Implement Circular Buffer (Ring Buffer)](#bài-1-implement-circular-buffer-ring-buffer)
+  - [Bài 2: Implement Simple Memory Pool Allocator (Fixed Block Allocator)](#bài-2-implement-simple-memory-pool-allocator-fixed-block-allocator)
+  - [Bài 3: Bit Manipulation Exercises (Bộ bài tập xử lý bit)](#bài-3-bit-manipulation-exercises-bộ-bài-tập-xử-lý-bit)
+  - [Bài 4: Implement Singly Linked List (Insert, Delete, Reverse)](#bài-4-implement-singly-linked-list-insert-delete-reverse)
+  - [Bài 5: Implement Finite State Machine (FSM)](#bài-5-implement-finite-state-machine-fsm)
+  - [Bài 6: Producer - Consumer with Semaphore (FreeRTOS Style)](#bài-6-producer---consumer-with-semaphore-freertos-style)
+  - [Bài 7: Simple UART Driver (Register-Level cho STM32)](#bài-7-simple-uart-driver-register-level-cho-stm32)
+  - [Bài 8: I2C Bit-Banging (Mô phỏng I2C bằng phần mềm)](#bài-8-i2c-bit-banging-mô-phỏng-i2c-bằng-phần-mềm)
+  - [Bài 9: Endianness Detection & Conversion (Xử lý Byte Ordering)](#bài-9-endianness-detection--conversion-xử-lý-byte-ordering)
+  - [Bài 10: Implement Callback Mechanism with Context Pointer](#bài-10-implement-callback-mechanism-with-context-pointer)
+  - [Bài 11: Implement Simple Cooperative Scheduler (Round-Robin Bare-Metal)](#bài-11-implement-simple-cooperative-scheduler-round-robin-bare-metal)
+  - [Bài 12: String Library Functions Without Standard Lib](#bài-12-string-library-functions-without-standard-lib)
+  - [Bài 13: CRC-16 Calculation (Bit-by-Bit & Lookup Table)](#bài-13-crc-16-calculation-bit-by-bit--lookup-table)
+  - [Bài 14: Button Debounce Implementation](#bài-14-button-debounce-implementation)
+  - [Bài 15: Software Timer Service](#bài-15-software-timer-service)
+  - [Bài 16: Command Line Parser (CLI Parser qua UART)](#bài-16-command-line-parser-cli-parser-qua-uart)
+  - [Bài 17: Implement Queue Using Array](#bài-17-implement-queue-using-array)
+  - [Bài 18: Implement Stack Using Array](#bài-18-implement-stack-using-array)
+  - [Bài 19: Find Bug in Given Embedded C Snippets (Phân tích lỗi C)](#bài-19-find-bug-in-given-embedded-c-snippets-phân-tích-lỗi-c)
+  - [Bài 20: Multi-Task Watchdog Supervisor (Cơ chế Feed Watchdog an toàn)](#bài-20-multi-task-watchdog-supervisor-cơ-chế-feed-watchdog-an-toàn)
+
+---
+
 # PHẦN 1: CÂU HỎI PHỎNG VẤN EMBEDDED SOFTWARE
 
 ---
