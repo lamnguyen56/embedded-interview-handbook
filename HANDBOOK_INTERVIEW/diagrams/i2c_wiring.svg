@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="430" viewBox="0 0 940 430" font-family="Segoe UI, Arial, sans-serif">
+<rect width="940" height="430" fill="#ffffff"/>
+<text x="470" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">I2C — 2 dây SDA/SCL dùng chung, điện trở kéo lên, định địa chỉ bằng 7 bit</text>
+
+<!-- Vcc rail -->
+<line x1="330" y1="50" x2="430" y2="50" stroke="#dc2626" stroke-width="3"/>
+<text x="380" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">Vcc (3.3 V)</text>
+
+<!-- Pull-up SDA -->
+<line x1="350" y1="50" x2="350" y2="90" stroke="#334155" stroke-width="2"/>
+<rect x="340" y="90" width="20" height="40" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+<line x1="350" y1="130" x2="350" y2="180" stroke="#334155" stroke-width="2"/>
+<text x="336" y="114" text-anchor="end" font-size="11" fill="#334155">Rp 2.2k–10k</text>
+<!-- Pull-up SCL -->
+<line x1="410" y1="50" x2="410" y2="90" stroke="#334155" stroke-width="2"/>
+<rect x="400" y="90" width="20" height="40" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+<line x1="410" y1="130" x2="410" y2="240" stroke="#334155" stroke-width="2"/>
+<text x="430" y="114" font-size="11" fill="#334155">Rp</text>
+
+<!-- Master -->
+<rect x="30" y="130" width="200" height="150" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+<text x="130" y="160" text-anchor="middle" font-size="15" font-weight="700" fill="#0c4a6e">MASTER (MCU)</text>
+<text x="222" y="184" text-anchor="end" font-size="12" font-weight="700" fill="#0284c7">SDA</text>
+<text x="222" y="244" text-anchor="end" font-size="12" font-weight="700" fill="#7c3aed">SCL</text>
+
+<!-- Bus lines -->
+<line x1="230" y1="180" x2="900" y2="180" stroke="#0284c7" stroke-width="3"/>
+<line x1="230" y1="240" x2="900" y2="240" stroke="#7c3aed" stroke-width="3"/>
+<text x="906" y="184" font-size="12" font-weight="700" fill="#0284c7">SDA</text>
+<text x="906" y="244" font-size="12" font-weight="700" fill="#7c3aed">SCL</text>
+<circle cx="350" cy="180" r="4" fill="#0f172a"/>
+<circle cx="410" cy="240" r="4" fill="#0f172a"/>
+
+<!-- Slave 1 -->
+<rect x="440" y="310" width="140" height="70" rx="10" fill="#f0fdf4" stroke="#059669" stroke-width="2"/>
+<text x="510" y="338" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">Slave 1</text>
+<text x="510" y="358" text-anchor="middle" font-size="12" fill="#334155">0x36 · OV5647</text>
+<line x1="475" y1="310" x2="475" y2="240" stroke="#7c3aed" stroke-width="2.5"/><circle cx="475" cy="240" r="4" fill="#0f172a"/>
+<line x1="545" y1="310" x2="545" y2="180" stroke="#0284c7" stroke-width="2.5"/><circle cx="545" cy="180" r="4" fill="#0f172a"/>
+<text x="479" y="304" font-size="10" fill="#7c3aed">SCL</text><text x="549" y="304" font-size="10" fill="#0284c7">SDA</text>
+
+<!-- Slave 2 -->
+<rect x="600" y="310" width="140" height="70" rx="10" fill="#f0fdf4" stroke="#059669" stroke-width="2"/>
+<text x="670" y="338" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">Slave 2</text>
+<text x="670" y="358" text-anchor="middle" font-size="12" fill="#334155">0x50 · EEPROM</text>
+<line x1="635" y1="310" x2="635" y2="240" stroke="#7c3aed" stroke-width="2.5"/><circle cx="635" cy="240" r="4" fill="#0f172a"/>
+<line x1="705" y1="310" x2="705" y2="180" stroke="#0284c7" stroke-width="2.5"/><circle cx="705" cy="180" r="4" fill="#0f172a"/>
+<text x="639" y="304" font-size="10" fill="#7c3aed">SCL</text><text x="709" y="304" font-size="10" fill="#0284c7">SDA</text>
+
+<!-- Slave 3 -->
+<rect x="760" y="310" width="140" height="70" rx="10" fill="#f0fdf4" stroke="#059669" stroke-width="2"/>
+<text x="830" y="338" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">Slave 3</text>
+<text x="830" y="358" text-anchor="middle" font-size="12" fill="#334155">0x68 · RTC</text>
+<line x1="795" y1="310" x2="795" y2="240" stroke="#7c3aed" stroke-width="2.5"/><circle cx="795" cy="240" r="4" fill="#0f172a"/>
+<line x1="865" y1="310" x2="865" y2="180" stroke="#0284c7" stroke-width="2.5"/><circle cx="865" cy="180" r="4" fill="#0f172a"/>
+<text x="799" y="304" font-size="10" fill="#7c3aed">SCL</text><text x="869" y="304" font-size="10" fill="#0284c7">SDA</text>
+
+<text x="470" y="412" text-anchor="middle" font-size="12" fill="#334155">Open-drain + pull-up: thiết bị chỉ kéo đường xuống 0, mức 1 do điện trở kéo lên (wired-AND) → nhiều thiết bị dùng chung 2 dây</text>
+</svg>

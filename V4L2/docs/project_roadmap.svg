@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 266" width="980" height="266" font-family="Segoe UI, Inter, -apple-system, Arial, sans-serif">
+  <defs>
+    <marker id="pArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <filter id="sh" x="-2%" y="-4%" width="104%" height="112%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="980" height="266" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+
+  <!-- ==================== ROW 1: BSP, MACHINE, DTS, KERNEL & BRING-UP ==================== -->
+  <!-- Stage 0 -->
+  <g filter="url(#sh)">
+    <rect x="18" y="18" width="216" height="96" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+    <text x="30" y="39" font-size="11" font-weight="700" fill="#0284c7">CÔNG ĐOẠN 0 · BSP &amp; MACHINE</text>
+    <text x="30" y="58" font-size="12.5" font-weight="700" fill="#0f172a">Machine &amp; Boot Config</text>
+    <text x="30" y="75" font-size="11" fill="#475569">raspberrypi3-64 · CMA 256MB</text>
+    <rect x="30" y="85" width="190" height="20" rx="5" fill="#e0f2fe"/>
+    <text x="38" y="99" font-size="10.5" font-weight="700" fill="#0369a1">✓ Test 0: Boot SSH &amp; Check CMA</text>
+  </g>
+  <line x1="234" y1="66" x2="254" y2="66" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 1 -->
+  <g filter="url(#sh)">
+    <rect x="258" y="18" width="216" height="96" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+    <text x="270" y="39" font-size="11" font-weight="700" fill="#0284c7">CÔNG ĐOẠN 1 · DEVICE TREE</text>
+    <text x="270" y="58" font-size="12.5" font-weight="700" fill="#0f172a">DTB, Overlays &amp; Bus I2C</text>
+    <text x="270" y="75" font-size="11" fill="#475569">bcm2710 DTB · endpoint · i2c-10</text>
+    <rect x="270" y="85" width="190" height="20" rx="5" fill="#e0f2fe"/>
+    <text x="278" y="99" font-size="10.5" font-weight="700" fill="#0369a1">✓ Test 1: i2cdetect &amp; proc/dt</text>
+  </g>
+  <line x1="474" y1="66" x2="494" y2="66" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 2 -->
+  <g filter="url(#sh)">
+    <rect x="498" y="18" width="216" height="96" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+    <text x="510" y="39" font-size="11" font-weight="700" fill="#0284c7">CÔNG ĐOẠN 2 · KERNEL V4L2</text>
+    <text x="510" y="58" font-size="12.5" font-weight="700" fill="#0f172a">Kernel Config &amp; Media Graph</text>
+    <text x="510" y="75" font-size="11" fill="#475569">unicam · isp · codec · /dev/media*</text>
+    <rect x="510" y="85" width="190" height="20" rx="5" fill="#e0f2fe"/>
+    <text x="518" y="99" font-size="10.5" font-weight="700" fill="#0369a1">✓ Test 2: Nodes &amp; Graph .svg</text>
+  </g>
+  <line x1="714" y1="66" x2="734" y2="66" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 3 -->
+  <g filter="url(#sh)">
+    <rect x="738" y="18" width="224" height="96" rx="9" fill="#ffffff" stroke="#0d9488" stroke-width="1.6"/>
+    <text x="750" y="39" font-size="11" font-weight="700" fill="#0d9488">CÔNG ĐOẠN 3 · HW SMOKE TEST</text>
+    <text x="750" y="58" font-size="12.5" font-weight="700" fill="#0f172a">Bring-up Tuyến Phần Cứng</text>
+    <text x="750" y="75" font-size="11" fill="#475569">media-ctl format · CLI Raw &amp; ISP</text>
+    <rect x="750" y="85" width="200" height="20" rx="5" fill="#ccfbf1"/>
+    <text x="758" y="99" font-size="10.5" font-weight="700" fill="#0f766e">✓ Test 3: Capture 30fps bằng CLI</text>
+  </g>
+
+  <!-- Connector Row 1 -> Row 2 -->
+  <path d="M 850 114 L 850 133 L 126 133 L 126 150" fill="none" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#pArr)"/>
+
+  <!-- ==================== ROW 2: C/C++ ENGINE, GSTREAMER & PRODUCTION ==================== -->
+  <!-- Stage 4 -->
+  <g filter="url(#sh)">
+    <rect x="18" y="152" width="216" height="96" rx="9" fill="#ffffff" stroke="#0d9488" stroke-width="1.6"/>
+    <text x="30" y="173" font-size="11" font-weight="700" fill="#0d9488">CÔNG ĐOẠN 4 · DIRECT V4L2 C</text>
+    <text x="30" y="192" font-size="12.5" font-weight="700" fill="#0f172a">Code C Thuần V4L2 Engine</text>
+    <text x="30" y="209" font-size="11" fill="#475569">open · ioctl · mmap · expbuf · poll</text>
+    <rect x="30" y="219" width="190" height="20" rx="5" fill="#ccfbf1"/>
+    <text x="38" y="233" font-size="10.5" font-weight="700" fill="#0f766e">✓ Test 4: Chụp &amp; Giải mã .ppm</text>
+  </g>
+  <line x1="234" y1="200" x2="254" y2="200" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 5 -->
+  <g filter="url(#sh)">
+    <rect x="258" y="152" width="216" height="96" rx="9" fill="#ffffff" stroke="#4f46e5" stroke-width="1.6"/>
+    <text x="270" y="173" font-size="11" font-weight="700" fill="#4f46e5">CÔNG ĐOẠN 5 · LIBCAMERA 3A</text>
+    <text x="270" y="192" font-size="12.5" font-weight="700" fill="#0f172a">Code C++ ISP Dual-Stream</text>
+    <text x="270" y="209" font-size="11" fill="#475569">720p NV12 + 320x240 · AE / AWB</text>
+    <rect x="270" y="219" width="190" height="20" rx="5" fill="#e0e7ff"/>
+    <text x="278" y="233" font-size="10.5" font-weight="700" fill="#4338ca">✓ Test 5: Che sáng đo phản hồi 3A</text>
+  </g>
+  <line x1="474" y1="200" x2="494" y2="200" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 6 -->
+  <g filter="url(#sh)">
+    <rect x="498" y="152" width="216" height="96" rx="9" fill="#ffffff" stroke="#4f46e5" stroke-width="1.6"/>
+    <text x="510" y="173" font-size="11" font-weight="700" fill="#4f46e5">CÔNG ĐOẠN 6 · HW H.264 &amp; GST</text>
+    <text x="510" y="192" font-size="12.5" font-weight="700" fill="#0f172a">Zero-Copy Stream &amp; MP4</text>
+    <text x="510" y="209" font-size="11" fill="#475569">/dev/video11 · RTP Wi-Fi · mp4mux</text>
+    <rect x="510" y="219" width="190" height="20" rx="5" fill="#e0e7ff"/>
+    <text x="518" y="233" font-size="10.5" font-weight="700" fill="#4338ca">✓ Test 6: Stream mượt &lt;18% CPU</text>
+  </g>
+  <line x1="714" y1="200" x2="734" y2="200" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 7 -->
+  <g filter="url(#sh)">
+    <rect x="738" y="152" width="224" height="96" rx="9" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+    <text x="750" y="173" font-size="11" font-weight="700" fill="#059669">CÔNG ĐOẠN 7 · PRODUCTION</text>
+    <text x="750" y="192" font-size="12.5" font-weight="700" fill="#0f172a">SmartCam, systemd &amp; Yocto</text>
+    <text x="750" y="209" font-size="11" fill="#475569">Motion Trigger · .service · Recipe .bb</text>
+    <rect x="750" y="219" width="200" height="20" rx="5" fill="#d1fae5"/>
+    <text x="758" y="233" font-size="10.5" font-weight="700" fill="#047857">✓ Test 7: Stress Test 1h không rò RAM</text>
+  </g>
+</svg>

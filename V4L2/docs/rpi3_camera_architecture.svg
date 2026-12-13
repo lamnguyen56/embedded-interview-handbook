@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 870" width="980" height="870" font-family="Segoe UI, Inter, -apple-system, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488"/>
+    </marker>
+    <filter id="cardShadow" x="-2%" y="-4%" width="104%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Canvas -->
+  <rect x="0" y="0" width="980" height="870" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- ==================== BAND 1: USER SPACE · EL0 ==================== -->
+  <rect x="24" y="18" width="932" height="180" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="40" y="39" font-size="11.5" font-weight="700" fill="#64748b" letter-spacing="1.2">USER SPACE · EL0 (TRÊN RASPBERRY PI 3B+)</text>
+
+  <!-- Application Box -->
+  <g filter="url(#cardShadow)">
+    <rect x="40" y="50" width="900" height="56" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="58" y="74" font-size="14.5" font-weight="700" fill="#0f172a">Application: RPi3-SmartCam</text>
+    <text x="58" y="94" font-size="12.5" fill="#475569">rpicam-apps · GStreamer Hardware H.264 Pipeline · Motion Detection C++/OpenCV · Stream Wi-Fi về Laptop</text>
+  </g>
+
+  <!-- Direct V4L2 Box (Left) -->
+  <g filter="url(#cardShadow)">
+    <rect x="40" y="130" width="370" height="54" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+    <text x="56" y="153" font-size="13.5" font-weight="700" fill="#0369a1">Phase 2: Direct V4L2 C Engine</text>
+    <text x="56" y="172" font-size="12" fill="#475569">Gọi trực tiếp: open · ioctl · mmap · expbuf · poll</text>
+  </g>
+
+  <!-- libcamera Box (Right) -->
+  <g filter="url(#cardShadow)">
+    <rect x="470" y="130" width="470" height="54" rx="9" fill="#ffffff" stroke="#0d9488" stroke-width="1.6"/>
+    <text x="488" y="153" font-size="13.5" font-weight="700" fill="#0f766e">Phase 3 &amp; 4: libcamera (pipeline: vc4)</text>
+    <text x="488" y="172" font-size="12" fill="#475569">pipeline handler · IPA rpi/vc4 · Thuật toán 3A (AE / AWB)</text>
+  </g>
+
+  <!-- Arrows App -> Modules -->
+  <line x1="225" y1="106" x2="225" y2="128" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arrBlue)"/>
+  <line x1="705" y1="106" x2="705" y2="128" stroke="#0d9488" stroke-width="1.6" marker-end="url(#arrTeal)"/>
+
+  <!-- ==================== BAND 2: DEVICE NODES ==================== -->
+  <rect x="24" y="236" width="932" height="102" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="40" y="256" font-size="11.5" font-weight="700" fill="#64748b" letter-spacing="1.2">DEVICE NODES (/dev/* TRÊN PI 3B+)</text>
+
+  <!-- /dev/video0 -->
+  <g filter="url(#cardShadow)">
+    <rect x="40" y="268" width="205" height="56" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="54" y="291" font-size="13.5" font-weight="700" fill="#0f172a">/dev/video0</text>
+    <text x="54" y="310" font-size="11.8" fill="#475569">bcm2835-unicam (Raw Bayer)</text>
+  </g>
+
+  <!-- /dev/video13..16 -->
+  <g filter="url(#cardShadow)">
+    <rect x="262" y="268" width="235" height="56" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="276" y="291" font-size="13.5" font-weight="700" fill="#0f172a">/dev/video13..16</text>
+    <text x="276" y="310" font-size="11.8" fill="#475569">bcm2835-isp (Hi/Lo-Res · Stats)</text>
+  </g>
+
+  <!-- /dev/video11 -->
+  <g filter="url(#cardShadow)">
+    <rect x="514" y="268" width="205" height="56" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="528" y="291" font-size="13.5" font-weight="700" fill="#0f172a">/dev/video11</text>
+    <text x="528" y="310" font-size="11.8" fill="#475569">bcm2835-codec (HW H.264)</text>
+  </g>
+
+  <!-- /dev/media0..3 -->
+  <g filter="url(#cardShadow)">
+    <rect x="736" y="268" width="204" height="56" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="750" y="291" font-size="13.5" font-weight="700" fill="#0f172a">/dev/media0..3</text>
+    <text x="750" y="310" font-size="11.8" fill="#475569">+ /dev/v4l-subdev0 (Sensor)</text>
+  </g>
+
+  <!-- Arrows User Space -> Device Nodes -->
+  <line x1="125" y1="184" x2="125" y2="266" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arrBlue)"/>
+  <text x="132" y="218" font-size="11" fill="#0369a1" font-weight="600">open · ioctl · mmap</text>
+
+  <!-- App/GStreamer -> /dev/video11 (v4l2h264enc) -->
+  <path d="M 440 106 L 440 208 L 616 208 L 616 266" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="448" y="203" font-size="11" fill="#475569" font-weight="600">GStreamer v4l2h264enc</text>
+
+  <!-- libcamera -> /dev/video0, /dev/video13..16, /dev/media0..3 -->
+  <path d="M 500 184 L 500 222 L 195 222 L 195 266" fill="none" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arrTeal)"/>
+  <path d="M 540 184 L 540 229 L 380 229 L 380 266" fill="none" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arrTeal)"/>
+  <line x1="838" y1="184" x2="838" y2="266" stroke="#0d9488" stroke-width="1.6" marker-end="url(#arrTeal)"/>
+
+  <!-- ==================== BAND 3: KERNEL SPACE · EL1 ==================== -->
+  <rect x="24" y="366" width="932" height="356" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="40" y="387" font-size="11.5" font-weight="700" fill="#64748b" letter-spacing="1.2">KERNEL SPACE · EL1 — V4L2 FRAMEWORK &amp; BCM2837 DRIVERS</text>
+
+  <!-- V4L2 core -->
+  <g filter="url(#cardShadow)">
+    <rect x="40" y="402" width="430" height="56" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="56" y="425" font-size="13.5" font-weight="700" fill="#0f172a">V4L2 core</text>
+    <text x="56" y="444" font-size="12" fill="#475569">video_device · ioctl dispatch</text>
+  </g>
+
+  <!-- videobuf2 -->
+  <g filter="url(#cardShadow)">
+    <rect x="506" y="402" width="213" height="56" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="520" y="425" font-size="13.5" font-weight="700" fill="#0f172a">videobuf2</text>
+    <text x="520" y="444" font-size="12" fill="#475569">queues · mmap · CMA dma-buf</text>
+  </g>
+  <line x1="472" y1="430" x2="504" y2="430" stroke="#475569" stroke-width="1.6" marker-start="url(#arr)" marker-end="url(#arr)"/>
+
+  <!-- Media controller -->
+  <g filter="url(#cardShadow)">
+    <rect x="736" y="402" width="204" height="56" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="750" y="425" font-size="13.5" font-weight="700" fill="#0f172a">Media controller</text>
+    <text x="750" y="444" font-size="12" fill="#475569">entities · pads · subdev API</text>
+  </g>
+
+  <!-- Arrows Device Nodes -> V4L2 / MC -->
+  <line x1="142" y1="324" x2="142" y2="400" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="380" y1="324" x2="380" y2="400" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M 616 324 L 616 353 L 442 353 L 442 400" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="838" y1="324" x2="838" y2="400" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Sub-container: CSI & Hardware M2M Pipeline -->
+  <rect x="40" y="480" width="900" height="226" rx="10" fill="#e2e8f0" fill-opacity="0.45" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="56" y="500" font-size="11" font-weight="700" fill="#64748b" letter-spacing="1.1">CSI CAMERA &amp; HARDWARE M2M PIPELINE (SO SÁNH 1-1 VỚI RP1-CFE / PISP-BE)</text>
+
+  <!-- bcm2835-unicam -->
+  <g filter="url(#cardShadow)">
+    <rect x="58" y="514" width="242" height="60" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="72" y="538" font-size="13.5" font-weight="700" fill="#0f172a">bcm2835-unicam</text>
+    <text x="72" y="558" font-size="11.8" fill="#475569">CSI-2 rx (Tương ứng rp1-cfe)</text>
+  </g>
+
+  <!-- Sensor driver -->
+  <g filter="url(#cardShadow)">
+    <rect x="700" y="514" width="222" height="60" rx="9" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+    <text x="714" y="538" font-size="13.5" font-weight="700" fill="#0f172a">Sensor driver</text>
+    <text x="714" y="558" font-size="11.8" fill="#475569">ov5647 / imx219 · V4L2 subdev</text>
+  </g>
+
+  <!-- MC link -->
+  <line x1="302" y1="544" x2="698" y2="544" stroke="#475569" stroke-width="1.6" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text x="470" y="536" font-size="11.5" font-weight="600" fill="#334155">MC link</text>
+
+  <!-- bcm2835-isp -->
+  <g filter="url(#cardShadow)">
+    <rect x="236" y="626" width="224" height="62" rx="9" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+    <text x="250" y="650" font-size="13.5" font-weight="700" fill="#0f172a">bcm2835-isp</text>
+    <text x="250" y="670" font-size="11.8" fill="#475569">ISP Back-End · m2m (pisp-be)</text>
+  </g>
+
+  <!-- bcm2835-codec -->
+  <g filter="url(#cardShadow)">
+    <rect x="496" y="626" width="184" height="62" rx="9" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+    <text x="510" y="650" font-size="13.5" font-weight="700" fill="#3730a3">bcm2835-codec</text>
+    <text x="510" y="670" font-size="11.8" fill="#475569">HW H.264 Encoder · m2m</text>
+  </g>
+
+  <!-- I2C core -->
+  <g filter="url(#cardShadow)">
+    <rect x="700" y="626" width="222" height="62" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="714" y="650" font-size="13.5" font-weight="700" fill="#0f172a">I2C core</text>
+    <text x="714" y="670" font-size="11.8" fill="#475569">i2c-bcm2835 · sensor registers</text>
+  </g>
+
+  <!-- Kernel Internal Arrows -->
+  <line x1="180" y1="458" x2="180" y2="512" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="348" y1="458" x2="348" y2="624" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <path d="M 435 458 L 435 472 L 588 472 L 588 624" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="838" y1="458" x2="838" y2="512" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="811" y1="574" x2="811" y2="624" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- Zero-Copy DRAM dashed flows -->
+  <path d="M 192 574 L 192 657 L 234 657" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrTeal)"/>
+  <text x="197" y="608" font-size="11" font-weight="600" fill="#0f766e">frames qua CMA DRAM (dma-buf)</text>
+
+  <line x1="460" y1="657" x2="494" y2="657" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrTeal)"/>
+
+  <!-- ==================== BAND 4: PLUG-IN PERIPHERALS ==================== -->
+  <rect x="24" y="756" width="932" height="94" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="6,4"/>
+  <text x="40" y="776" font-size="11.5" font-weight="700" fill="#64748b" letter-spacing="1.2">PLUG-IN PERIPHERAL — PHẦN CỨNG VẬT LÝ ĐANG CÓ</text>
+
+  <g filter="url(#cardShadow)">
+    <rect x="58" y="786" width="864" height="50" rx="9" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+    <text x="76" y="808" font-size="13.5" font-weight="700" fill="#0c4a6e">Module Camera Pi (Cảm biến OV5647 v1 / IMX219 v2 / IMX708 v3)</text>
+    <text x="76" y="826" font-size="12" fill="#334155">Cắm cáp dẹt 15-pin vào cổng CSI CAMERA trên bo mạch Raspberry Pi 3B+</text>
+  </g>
+
+  <!-- Physical Bus Arrows: MIPI CSI-2 (Up) & I2C (Down) -->
+  <line x1="115" y1="786" x2="115" y2="576" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+  <text x="123" y="742" font-size="11.5" font-weight="700" fill="#0369a1">MIPI CSI-2 (2 làn ảnh cao tốc)</text>
+
+  <line x1="811" y1="688" x2="811" y2="784" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="820" y="742" font-size="11.5" font-weight="700" fill="#334155">I2C (Cấu hình thanh ghi)</text>
+</svg>

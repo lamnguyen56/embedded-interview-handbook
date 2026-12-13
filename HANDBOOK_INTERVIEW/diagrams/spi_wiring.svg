@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500" viewBox="0 0 900 500" font-family="Segoe UI, Arial, sans-serif">
+<rect width="900" height="500" fill="#ffffff"/>
+<text x="450" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">SPI — 1 Master, 3 Slave: SCLK/MOSI/MISO dùng chung, mỗi slave một chân CS riêng</text>
+
+<!-- Master -->
+<rect x="30" y="50" width="200" height="420" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+<text x="130" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="#0c4a6e">MASTER (MCU)</text>
+<text x="222" y="104" text-anchor="end" font-size="12" font-weight="700" fill="#7c3aed">SCLK</text>
+<text x="222" y="134" text-anchor="end" font-size="12" font-weight="700" fill="#0284c7">MOSI</text>
+<text x="222" y="164" text-anchor="end" font-size="12" font-weight="700" fill="#059669">MISO</text>
+<text x="222" y="194" text-anchor="end" font-size="12" font-weight="700" fill="#d97706">CS1</text>
+<text x="222" y="304" text-anchor="end" font-size="12" font-weight="700" fill="#d97706">CS2</text>
+<text x="222" y="354" text-anchor="end" font-size="12" font-weight="700" fill="#d97706">CS3</text>
+
+<!-- Slaves -->
+<rect x="640" y="50" width="220" height="130" rx="10" fill="#f0fdf4" stroke="#059669" stroke-width="2"/>
+<text x="750" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">Slave 1 (Flash)</text>
+<rect x="640" y="200" width="220" height="130" rx="10" fill="#f0fdf4" stroke="#059669" stroke-width="2"/>
+<text x="750" y="216" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">Slave 2 (ADC)</text>
+<rect x="640" y="340" width="220" height="130" rx="10" fill="#f0fdf4" stroke="#059669" stroke-width="2"/>
+<text x="750" y="356" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">Slave 3 (Display)</text>
+
+<!-- Slave pin labels -->
+<g font-size="11" font-weight="600" fill="#334155">
+<text x="650" y="79">SCLK</text><text x="650" y="104">MOSI</text><text x="650" y="129">MISO</text><text x="650" y="154">CS</text>
+<text x="650" y="229">SCLK</text><text x="650" y="254">MOSI</text><text x="650" y="279">MISO</text><text x="650" y="304">CS</text>
+<text x="650" y="369">SCLK</text><text x="650" y="394">MOSI</text><text x="650" y="419">MISO</text><text x="650" y="444">CS</text>
+</g>
+
+<!-- Shared buses -->
+<g stroke-width="2.5" fill="none">
+<line x1="330" y1="75" x2="330" y2="365" stroke="#7c3aed"/>
+<line x1="370" y1="100" x2="370" y2="390" stroke="#0284c7"/>
+<line x1="410" y1="125" x2="410" y2="415" stroke="#059669"/>
+<!-- master to buses -->
+<line x1="230" y1="100" x2="330" y2="100" stroke="#7c3aed"/>
+<line x1="230" y1="130" x2="370" y2="130" stroke="#0284c7"/>
+<line x1="230" y1="160" x2="410" y2="160" stroke="#059669"/>
+<!-- bus to slave 1 -->
+<line x1="330" y1="75" x2="640" y2="75" stroke="#7c3aed"/>
+<line x1="370" y1="100" x2="640" y2="100" stroke="#0284c7"/>
+<line x1="410" y1="125" x2="640" y2="125" stroke="#059669"/>
+<!-- slave 2 -->
+<line x1="330" y1="225" x2="640" y2="225" stroke="#7c3aed"/>
+<line x1="370" y1="250" x2="640" y2="250" stroke="#0284c7"/>
+<line x1="410" y1="275" x2="640" y2="275" stroke="#059669"/>
+<!-- slave 3 -->
+<line x1="330" y1="365" x2="640" y2="365" stroke="#7c3aed"/>
+<line x1="370" y1="390" x2="640" y2="390" stroke="#0284c7"/>
+<line x1="410" y1="415" x2="640" y2="415" stroke="#059669"/>
+<!-- CS lines (one per slave) -->
+<polyline points="230,190 480,190 480,150 640,150" stroke="#d97706"/>
+<line x1="230" y1="300" x2="640" y2="300" stroke="#d97706"/>
+<polyline points="230,350 560,350 560,440 640,440" stroke="#d97706"/>
+</g>
+
+<!-- Junction dots -->
+<g fill="#0f172a">
+<circle cx="330" cy="100" r="4"/><circle cx="330" cy="75" r="4"/><circle cx="330" cy="225" r="4"/><circle cx="330" cy="365" r="4"/>
+<circle cx="370" cy="130" r="4"/><circle cx="370" cy="100" r="4"/><circle cx="370" cy="250" r="4"/><circle cx="370" cy="390" r="4"/>
+<circle cx="410" cy="160" r="4"/><circle cx="410" cy="125" r="4"/><circle cx="410" cy="275" r="4"/><circle cx="410" cy="415" r="4"/>
+</g>
+
+<!-- Bus titles -->
+<text x="330" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">SCLK</text>
+<text x="370" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#0284c7">MOSI</text>
+<text x="410" y="113" text-anchor="middle" font-size="11" font-weight="700" fill="#059669">MISO</text>
+
+<text x="450" y="490" text-anchor="middle" font-size="12" fill="#334155">SCLK: Master tạo clock · MOSI: Master→Slave · MISO: Slave→Master (tri-state khi CS=1) · CS: active LOW, mỗi slave một dây</text>
+</svg>

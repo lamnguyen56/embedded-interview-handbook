@@ -1,0 +1,31 @@
+# ==============================================================================
+# RPi3-SmartCam (Raspberry Pi 3B+ & Camera V1.3 OV5647) — Stage 0 local.conf
+# Append these lines to /home/lamnt/yocto-v4l2/build/conf/local.conf
+# ==============================================================================
+
+# 1. Reuse existing downloads and shared-state cache
+DL_DIR = "/home/lamnt/yocto/downloads"
+SSTATE_DIR = "/home/lamnt/yocto/build/sstate-cache"
+
+# 2. Required license flags for RPi 3B+ BCM43455 Wi-Fi firmware & GStreamer codecs
+LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch commercial"
+
+# 3. Target 64-bit Machine & systemd init manager
+MACHINE = "raspberrypi3-64"
+INIT_MANAGER = "systemd"
+
+# 4. Enable modern DRM/KMS + V4L2 stack, 256MB CMA (DMA-BUF Zero-Copy) & 128MB GPU (HW H.264/ISP)
+VC4GRAPHICS = "1"
+VC4DTBO = "vc4-kms-v3d,cma-256"
+GPU_MEM = "128"
+
+# 5. Enable UART (115200 8N1), I2C and explicitly load OV5647 Device Tree Overlay (Rev 1.3 has no HAT EEPROM)
+ENABLE_UART = "1"
+ENABLE_I2C = "1"
+RPI_EXTRA_CONFIG = "\ncamera_auto_detect=0\ndtoverlay=ov5647\n"
+
+# [Stage 1 Fix] meta-raspberrypi (scarthgap) omits ov5647.dtbo from default RPI_KERNEL_DEVICETREE_OVERLAYS
+RPI_KERNEL_DEVICETREE_OVERLAYS:append = " overlays/ov5647.dtbo"
+
+# 6. Output compressed SD card image + block map for fast flashing
+IMAGE_FSTYPES = "wic.bz2 wic.bmap"

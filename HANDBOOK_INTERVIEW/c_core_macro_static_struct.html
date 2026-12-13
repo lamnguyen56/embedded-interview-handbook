@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>C Core cho Embedded (2 năm KN): Macro/Inline · Static · Struct/Union/Enum</title>
+<style>
+  :root{--bg:#f4f7fb;--card:#fff;--fg:#0f172a;--mut:#64748b;--bd:#dbe3ef;--pri:#0284c7;--soft:#e0f2fe;--warn:#fef3c7;--wb:#d97706;--ok:#d1fae5;--okb:#059669;--bad:#fee2e2;--badb:#dc2626;--code:#0d1624}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15.5px/1.75 "Segoe UI",Inter,system-ui,sans-serif}
+  header{background:linear-gradient(120deg,#0f2a4a,#0284c7);color:#fff;padding:28px 5%}
+  header h1{margin:0 0 6px;font-size:26px}
+  header p{margin:0;color:#cfe8f7;max-width:900px}
+  .wrap{max-width:1100px;margin:0 auto;padding:22px}
+  nav{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 18px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:8px 18px}
+  nav a{color:var(--pri);text-decoration:none;font-weight:600;font-size:14px}
+  section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:26px 30px;margin-bottom:22px}
+  h2{margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid var(--bd);font-size:22px}
+  h3{margin:24px 0 8px;font-size:17.5px}
+  p{margin:10px 0}
+  code{font-family:Consolas,"JetBrains Mono",monospace;background:#edf3fa;color:#075985;padding:1px 6px;border-radius:4px;font-size:.9em}
+  pre{background:var(--code);color:#e2e8f0;padding:14px 18px;border-radius:10px;overflow-x:auto;font:13px/1.65 Consolas,"JetBrains Mono",monospace;margin:12px 0}
+  pre code{background:none;color:inherit;padding:0}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin:14px 0}
+  th,td{border-bottom:1px solid var(--bd);padding:10px 12px;text-align:left;vertical-align:top}
+  th{background:#eef4fb}
+  .box{border-left:4px solid var(--pri);background:var(--soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+  .box.w{border-color:var(--wb);background:var(--warn)}
+  .box.g{border-color:var(--okb);background:var(--ok)}
+  .box.r{border-color:var(--badb);background:var(--bad)}
+  .box b.t{display:block;margin-bottom:4px}
+  .qa{border:1px solid var(--bd);border-radius:10px;margin:10px 0;background:#fafcfe}
+  .qa summary{cursor:pointer;padding:11px 16px;font-weight:650;color:#0c4a6e}
+  .qa div{padding:2px 18px 14px}
+  .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.8px;padding:2px 9px;border-radius:99px;background:#e0e7ff;color:#3730a3;margin-right:6px}
+  ul{padding-left:22px} li{margin:5px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>C Core cho Embedded — Bản ôn phỏng vấn (mức ~2 năm kinh nghiệm)</h1>
+  <p>Macro · Function · Inline · Static · Struct · Array · Union · Enum. Mỗi phần: cách trả lời gọn, phần "chiều sâu" nhà tuyển dụng hay đào, bẫy thường gặp, ví dụ thực tế trên MCU/Linux driver.</p>
+</header>
+<div class="wrap">
+<nav>
+  <a href="#mfi">1. Macro – Function – Inline</a>
+  <a href="#static">2. Static</a>
+  <a href="#struct">3. Struct &amp; padding</a>
+  <a href="#union">4. Union</a>
+  <a href="#enum">5. Enum</a>
+  <a href="#array">6. Array vs Struct</a>
+  <a href="#qa">7. Câu hỏi hay bị hỏi</a>
+</nav>
+
+<!-- ================= 1 ================= -->
+<section id="mfi">
+<h2>1. Macro – Function – Inline</h2>
+
+<h3>1.1 Macro</h3>
+<div class="box g"><b class="t">Câu trả lời ngắn (30 giây)</b>
+Macro do <b>preprocessor</b> xử lý, thay thế <b>văn bản thuần</b> trước khi compiler thấy code. Không có kiểu, không có scope, không có địa chỉ, không tốn lời gọi hàm. Đổi lại dễ dính side effect và khó debug vì debugger thấy code đã bị khai triển.
+</div>
+<p>Pipeline build: <code>.c</code> → <b>preprocess</b> (<code>gcc -E</code>) → compile → assemble → link. Muốn xem macro khai triển thành gì: <code>gcc -E file.c</code>.</p>
+
+<h3>Các bẫy kinh điển (nên tự nêu ra khi trả lời)</h3>
+<pre><code>#define SQR(x)   x*x
+SQR(a+1)            // a+1*a+1  -> sai
+#define SQR2(x)  ((x)*(x))   // luôn bọc ngoặc tham số VÀ cả biểu thức
+
+#define MAX(a,b) ((a)>(b)?(a):(b))
+MAX(i++, j)         // i++ có thể bị đánh giá 2 lần -> side effect
+
+// Macro nhiều câu lệnh: dùng do { } while(0)
+#define LED_INIT() do { gpio_set_dir(LED,OUT); gpio_write(LED,0); } while(0)
+if (x) LED_INIT(); else foo();   // an toàn với if/else
+</code></pre>
+
+<h3>Dùng macro ở đâu cho đúng (embedded)</h3>
+<ul>
+  <li><b>Hằng số / địa chỉ thanh ghi / mask bit:</b> <code>#define GPIOA_ODR (*(volatile uint32_t*)0x40020014u)</code></li>
+  <li><b>Biên dịch có điều kiện:</b> <code>#ifdef DEBUG</code>, <code>#if defined(CONFIG_X)</code>, include guard</li>
+  <li><b>Tiện ích compile-time:</b> <code>ARRAY_SIZE(a)</code>, <code>container_of</code>, <code>BIT(n)</code>, <code>offsetof</code></li>
+  <li><b>Stringify / token pasting:</b> <code>#x</code> và <code>a##b</code>, ví dụ <code>__FILE__</code>, <code>__LINE__</code> trong log</li>
+</ul>
+<pre><code>#define BIT(n)          (1UL &lt;&lt; (n))
+#define ARRAY_SIZE(a)   (sizeof(a)/sizeof((a)[0]))
+#define LOG(fmt, ...)   printf("[%s:%d] " fmt "\n", __FILE__, __LINE__, ##__VA_ARGS__)
+</code></pre>
+
+<h3>1.2 Function</h3>
+<div class="box w"><b class="t">Sửa lỗi hiểu sai thường gặp</b>
+"PC lưu địa chỉ vào stack pointer", "hàm chạy trên stack", "kết quả lưu ở stack" là <b>sai</b>. Code hàm nằm ở <code>.text</code>; stack chỉ chứa dữ liệu của lời gọi.
+</div>
+<p>Luồng gọi hàm thực tế (ví dụ ARM, theo AAPCS):</p>
+<ol>
+  <li>Caller đưa tham số vào <b>r0–r3</b> (ARM32) hoặc <b>x0–x7</b> (AArch64); tham số thừa đẩy lên stack.</li>
+  <li>Lệnh <code>BL func</code>: ghi <b>địa chỉ trả về vào LR</b> (link register), rồi nhảy PC tới <code>func</code>. (x86 thì <code>call</code> push return address lên stack.)</li>
+  <li>Callee <b>prologue</b>: nếu là hàm không-leaf hoặc cần thanh ghi callee-saved (r4–r11) thì <code>push {r4-r7, lr}</code>, trừ SP để cấp <b>stack frame</b> cho biến cục bộ.</li>
+  <li>Thực thi; kết quả trả qua <b>r0</b> (r0–r1 cho 64-bit). Struct lớn trả qua con trỏ ẩn do caller cấp.</li>
+  <li><b>Epilogue</b>: khôi phục thanh ghi, SP về như cũ, <code>pop {..., pc}</code> hoặc <code>bx lr</code> để quay lại.</li>
+</ol>
+<p><b>Chi phí:</b> vài chu kỳ cho call/return + push/pop, có thể làm hỏng pipeline/branch prediction, và <b>tốn stack</b> — vấn đề thật trên MCU RAM nhỏ (đệ quy sâu, mảng lớn trong hàm → stack overflow).</p>
+
+<h3>1.3 Inline</h3>
+<div class="box g"><b class="t">Câu trả lời ngắn</b>
+<code>inline</code> là <b>gợi ý</b> cho compiler chèn thân hàm vào chỗ gọi để bỏ chi phí call. Khác macro: vẫn có <b>kiểm tra kiểu</b>, có scope, debug được (khi tắt tối ưu hóa), không dính side effect do khai triển văn bản.
+</div>
+<ul>
+  <li>Compiler có thể <b>từ chối</b> inline (hàm lớn, đệ quy, lấy địa chỉ hàm, build <code>-O0</code>). Ép buộc: <code>__attribute__((always_inline))</code>; cấm: <code>noinline</code>.</li>
+  <li>Inline hóa tăng code size → có thể làm <b>I-cache miss</b>, nhanh hơn không phải lúc nào cũng đúng. Đo bằng map file / <code>size</code>.</li>
+  <li>Trong C99, viết <code>inline void f(){}</code> trong header có thể gây <b>undefined reference</b> khi compiler không inline. Cách chuẩn: <code>static inline</code> trong header (Linux kernel làm vậy).</li>
+</ul>
+<pre><code>// header
+static inline uint32_t reg_read(const volatile uint32_t *r) { return *r; }
+</code></pre>
+
+<h3>Bảng so sánh</h3>
+<table>
+<tr><th></th><th>Macro</th><th>Function</th><th>Inline function</th></tr>
+<tr><td>Ai xử lý</td><td>Preprocessor</td><td>Compiler/Linker</td><td>Compiler (tối ưu hóa)</td></tr>
+<tr><td>Kiểm tra kiểu</td><td>Không</td><td>Có</td><td>Có</td></tr>
+<tr><td>Chi phí gọi</td><td>Không</td><td>Có (call/ret, stack frame)</td><td>Không nếu thật sự được inline</td></tr>
+<tr><td>Kích thước code</td><td>Tăng theo số lần dùng</td><td>1 bản</td><td>Có thể tăng</td></tr>
+<tr><td>Side effect tham số</td><td>Có thể đánh giá nhiều lần</td><td>Đánh giá 1 lần</td><td>Đánh giá 1 lần</td></tr>
+<tr><td>Debug</td><td>Khó</td><td>Dễ</td><td>Dễ (ở -O0)</td></tr>
+<tr><td>Lấy địa chỉ</td><td>Không</td><td>Có</td><td>Có (sinh thêm bản out-of-line)</td></tr>
+</table>
+<div class="box"><b class="t">Quy tắc chọn trong thực tế</b>
+Hằng số, điều kiện biên dịch, truy cập thanh ghi dùng cú pháp đặc biệt → macro. Logic thông thường → function. Hàm nhỏ, gọi liên tục (đọc/ghi thanh ghi, ISR helper) → <code>static inline</code>.
+</div>
+</section>
+
+<!-- ================= 2 ================= -->
+<section id="static">
+<h2>2. Static (C và C++ khác nhau, phải nói rõ đang ở ngữ cảnh nào)</h2>
+
+<h3>2.1 Biến static cục bộ</h3>
+<ul>
+  <li>Sống suốt chương trình, khởi tạo <b>một lần</b>, giữ giá trị giữa các lần gọi; scope chỉ trong hàm.</li>
+  <li>Lưu ở <code>.data</code> (có giá trị khởi tạo ≠ 0) hoặc <code>.bss</code> (không khởi tạo / bằng 0). <b>Không</b> nằm trên stack.</li>
+  <li><b>Hệ quả:</b> hàm trở nên <b>không reentrant</b> và không thread-safe (ví dụ <code>strtok</code>, <code>asctime</code>). Gọi từ ISR và main cùng lúc là lỗi tiềm ẩn. Cần mutex / <code>volatile</code> / cô lập vùng găng.</li>
+  <li>C++11: static cục bộ khởi tạo thread-safe ("magic statics"); C thì không đảm bảo.</li>
+</ul>
+<pre><code>int counter(void){ static int n = 0; return ++n; }   // 1,2,3,...
+</code></pre>
+
+<h3>2.2 Biến/hàm static ở phạm vi file (C)</h3>
+<p><b>Internal linkage</b>: chỉ thấy trong translation unit đó; file khác <code>extern</code> cũng không với tới. Dùng để <b>đóng gói</b>, tránh đụng tên khi link, và giúp compiler tối ưu (biết hàm không bị gọi từ ngoài). Quy tắc nghề: mọi thứ không cần public thì khai báo <code>static</code>.</p>
+
+<h3>2.3 Static trong class (C++)</h3>
+<ul>
+  <li><b>Static member function:</b> không có <code>this</code>, nên không truy cập được member non-static; gọi bằng <code>A::f()</code>.</li>
+  <li><b>Static data member:</b> một bản dùng chung cho mọi object. Trước C++17 phải định nghĩa ngoài class: <code>int A::x = 0;</code>. Từ C++17 dùng <code>inline static int x = 0;</code>.</li>
+</ul>
+<div class="box w"><b class="t">Bẫy phỏng vấn</b>
+"Static function" trong C (<i>giới hạn phạm vi file</i>) và "static member function" trong C++ (<i>không có this</i>) là hai ý nghĩa khác nhau của cùng một từ khóa. Hãy hỏi lại / nói rõ ngữ cảnh trước khi trả lời.
+</div>
+</section>
+
+<!-- ================= 3 ================= -->
+<section id="struct">
+<h2>3. Struct, alignment và padding</h2>
+<div class="box g"><b class="t">Câu trả lời ngắn</b>
+Struct gom nhiều member (khác kiểu) dưới một tên, mỗi member có địa chỉ riêng, đặt liên tiếp theo thứ tự khai báo. Kích thước = tổng các member + <b>padding</b>, làm tròn lên bội của <b>alignment lớn nhất</b>. (Union mới là "kích thước = member lớn nhất".)
+</div>
+
+<h3>Quy tắc</h3>
+<ol>
+  <li>Mỗi member có alignment riêng (thường = kích thước của nó: char 1, short 2, int 4, double 8 trên ARM EABI).</li>
+  <li>Offset của member phải chia hết cho alignment của nó → thiếu thì chèn <b>padding</b>.</li>
+  <li>Cuối struct chèn thêm để <code>sizeof</code> chia hết cho alignment lớn nhất (để mảng struct vẫn aligned).</li>
+</ol>
+<pre><code>struct A { char a; int b; char c; };
+// offset: a=0, pad 1..3, b=4, c=8, pad 9..11  -> sizeof = 12
+
+struct B { int b; char a; char c; };
+// b=0, a=4, c=5, pad 6..7                      -> sizeof = 8
+</code></pre>
+<p><b>Vì sao có padding:</b> bus/CPU đọc theo từ (4 hoặc 8 byte). Truy cập lệch (unaligned) chậm, hoặc gây <b>HardFault / bus error</b> trên một số core (Cortex-M0, một số ARM cũ), hoặc cần hai chu kỳ bus. Padding đánh đổi bộ nhớ lấy tốc độ và tính đúng đắn.</p>
+
+<h3>Cách kiểm soát</h3>
+<ul>
+  <li><b>Sắp xếp member từ lớn đến nhỏ</b> để giảm padding.</li>
+  <li><code>__attribute__((packed))</code> / <code>#pragma pack(1)</code>: bỏ padding, hay dùng cho <b>frame giao thức</b> và layout cố định. Cái giá: truy cập member lệch alignment chậm hoặc lỗi, lấy địa chỉ member của packed struct có thể sinh cảnh báo.</li>
+  <li><code>offsetof(type, member)</code> để kiểm tra; <code>_Static_assert(sizeof(struct X)==16, "layout")</code> để chốt layout lúc biên dịch.</li>
+  <li><code>_Alignas</code> / <code>__attribute__((aligned(n)))</code> khi cần căn theo cache line hoặc yêu cầu DMA.</li>
+</ul>
+
+<h3>Điểm hay bị đào sâu</h3>
+<ul>
+  <li><b>Không memcpy/ghi thẳng struct ra mạng hay flash để trao đổi giữa các hệ thống:</b> padding, endianness và alignment khác nhau giữa compiler/kiến trúc. Serialize từng field, hoặc dùng packed + chuyển endian tường minh.</li>
+  <li><b>Bitfield:</b> thứ tự bit và cách xếp là <i>implementation-defined</i>. Không dùng bitfield để map thanh ghi phần cứng nếu cần portable; dùng mask/shift.</li>
+  <li><b>Struct không chứa chính nó</b> (kích thước vô hạn) nhưng chứa <b>con trỏ tới chính nó</b> được → nền tảng của linked list.</li>
+  <li>Truy cập member: <code>s.x</code> với biến, <code>p-&gt;x</code> với con trỏ (tương đương <code>(*p).x</code>).</li>
+  <li>Struct gán / truyền theo giá trị là copy toàn bộ; struct lớn nên truyền con trỏ (<code>const</code> nếu chỉ đọc).</li>
+</ul>
+</section>
+
+<!-- ================= 4 ================= -->
+<section id="union">
+<h2>4. Union</h2>
+<div class="box g"><b class="t">Câu trả lời ngắn</b>
+Mọi member <b>dùng chung một vùng nhớ</b> bắt đầu từ cùng địa chỉ. <code>sizeof(union)</code> = member lớn nhất (cộng padding để thỏa alignment). Ghi vào member này thì giá trị các member khác bị ghi đè/diễn giải lại.
+</div>
+<h3>Ứng dụng thực tế</h3>
+<ul>
+  <li><b>Parse gói tin / thanh ghi:</b> xem cùng 32-bit như word hoặc từng byte/bit-field.</li>
+  <li><b>Tiết kiệm RAM:</b> các trường chỉ dùng loại trừ nhau (tagged union: có thêm trường <code>type</code> để biết đang dùng member nào).</li>
+  <li><b>Kernel V4L2</b> (liên quan dự án của bạn): <code>struct v4l2_buffer</code> có <code>union { offset; userptr; fd; } m;</code> tùy <code>memory</code> là MMAP / USERPTR / DMABUF; <code>struct v4l2_format</code> có <code>union fmt</code> tùy <code>type</code>.</li>
+</ul>
+<pre><code>typedef union {
+    uint32_t word;
+    struct { uint8_t b0, b1, b2, b3; } byte;   // thứ tự phụ thuộc ENDIANNESS
+} reg_t;
+</code></pre>
+<div class="box w"><b class="t">Bẫy</b>
+Đọc member khác với member vừa ghi (type punning) <b>hợp lệ trong C99/C11</b> nhưng là <b>undefined behavior trong C++</b>; cách an toàn và portable là <code>memcpy</code>. Cách xếp byte phụ thuộc endianness (ARM thường little-endian) nên code parse kiểu này không portable giữa các nền tảng.
+</div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section id="enum">
+<h2>5. Enum</h2>
+<ul>
+  <li>Tập hằng số nguyên có tên; mặc định bắt đầu từ <b>0</b>, tăng dần 1, hoặc gán tay (<code>enum {A=1, B=5, C}</code> → C = 6).</li>
+  <li>Trong C, enum về bản chất là <b>int</b> (thường 4 byte; <code>-fshort-enums</code> có thể thu nhỏ), không kiểm tra kiểu chặt — gán số bất kỳ vẫn qua.</li>
+  <li>Không tốn bộ nhớ lúc chạy (hằng compile-time) và hiển thị tên trong debugger — hơn <code>#define</code> về khả năng đọc và gom nhóm.</li>
+  <li>C++11 <code>enum class</code>: scoped, không tự ép sang int, chọn được kiểu nền: <code>enum class State : uint8_t { Idle, Run };</code></li>
+  <li>Dùng nhiều trong <b>state machine</b>, mã lỗi, loại thiết bị. Mẹo: thêm phần tử cuối <code>STATE_COUNT</code> để khai báo bảng kích thước đúng, và <code>switch</code> không có <code>default</code> để compiler cảnh báo thiếu case.</li>
+</ul>
+<pre><code>typedef enum { ST_IDLE, ST_RUN, ST_ERR, ST_COUNT } state_t;
+static void (*const handlers[ST_COUNT])(void) = { on_idle, on_run, on_err };
+</code></pre>
+</section>
+
+<!-- ================= 6 ================= -->
+<section id="array">
+<h2>6. Array vs Struct</h2>
+<table>
+<tr><th></th><th>Array</th><th>Struct</th></tr>
+<tr><td>Kiểu phần tử</td><td>Cùng kiểu</td><td>Có thể khác kiểu</td></tr>
+<tr><td>Truy cập</td><td>Chỉ số <code>a[i]</code> (tính được lúc chạy)</td><td>Tên member (<code>.</code> / <code>-&gt;</code>), cố định lúc biên dịch</td></tr>
+<tr><td>Bộ nhớ</td><td>Liên tiếp, không padding giữa phần tử</td><td>Liên tiếp theo thứ tự khai báo, có thể có padding</td></tr>
+<tr><td>Gán/copy</td><td>Không gán được cả mảng bằng <code>=</code></td><td>Gán được (copy toàn bộ)</td></tr>
+<tr><td>Truyền vào hàm</td><td>"Decay" thành con trỏ, mất thông tin kích thước</td><td>Theo giá trị (copy) hoặc con trỏ</td></tr>
+</table>
+<div class="box w"><b class="t">Bẫy</b>
+<code>sizeof(arr)</code> trong hàm nhận <code>int arr[]</code> trả kích thước <b>con trỏ</b>, không phải mảng. Luôn truyền thêm độ dài. Struct có thể bọc mảng để mảng được copy theo giá trị.
+</div>
+</section>
+
+<!-- ================= 7 ================= -->
+<section id="qa">
+<h2>7. Câu hỏi hay bị hỏi (bấm để xem đáp án)</h2>
+
+<details class="qa"><summary><span class="tag">MACRO</span>Macro và inline function khác nhau thế nào? Khi nào chọn cái nào?</summary><div>
+Macro là thay thế văn bản ở preprocessor, không kiểm tra kiểu và dễ có side effect; inline function do compiler xử lý, có kiểm tra kiểu, đánh giá tham số một lần. Mình ưu tiên <code>static inline</code> cho logic nhỏ; chỉ dùng macro cho thứ hàm không làm được: hằng số, biên dịch có điều kiện, <code>#</code>/<code>##</code>, lấy <code>__FILE__/__LINE__</code>, hoặc tác dụng trên tên/kiểu như <code>container_of</code>.
+</div></details>
+
+<details class="qa"><summary><span class="tag">MACRO</span>Vì sao macro nhiều câu lệnh phải bọc <code>do { } while(0)</code>?</summary><div>
+Để macro hoạt động như một câu lệnh đơn: dùng đúng với <code>if/else</code> không ngoặc và bắt buộc có dấu <code>;</code> ở cuối khi gọi. Nếu chỉ dùng <code>{ }</code>, câu <code>if (x) M(); else ...</code> sẽ lỗi cú pháp vì <code>;</code> thừa kết thúc <code>if</code>.
+</div></details>
+
+<details class="qa"><summary><span class="tag">FUNC</span>Điều gì xảy ra khi gọi một hàm?</summary><div>
+Caller đặt tham số vào thanh ghi (r0–r3 trên ARM32) hoặc stack; <code>BL</code> lưu địa chỉ trả về vào LR rồi nhảy PC. Callee tạo stack frame (push thanh ghi callee-saved và LR, trừ SP), chạy, đặt kết quả vào r0, rồi khôi phục và nhảy về LR. Code ở <code>.text</code>, stack chỉ chứa dữ liệu lời gọi. Hệ quả: tốn stack và vài chu kỳ cho mỗi lời gọi.
+</div></details>
+
+<details class="qa"><summary><span class="tag">INLINE</span><code>inline</code> có đảm bảo hàm được inline không?</summary><div>
+Không, chỉ là gợi ý. Compiler quyết định theo tối ưu hóa (<code>-O2</code>), kích thước hàm, đệ quy, lấy địa chỉ. Muốn ép dùng <code>always_inline</code>. Và nên dùng <code>static inline</code> trong header để tránh lỗi linker trong C99.
+</div></details>
+
+<details class="qa"><summary><span class="tag">STATIC</span>Biến static cục bộ nằm ở đâu? Có vấn đề gì khi dùng với đa luồng / ISR?</summary><div>
+Ở <code>.data</code> hoặc <code>.bss</code>, không phải stack; khởi tạo một lần. Vì dùng chung giữa các lần gọi nên hàm không reentrant: hai luồng hay ISR + main cùng gọi sẽ tranh chấp. Phải bảo vệ bằng mutex/tắt ngắt, hoặc truyền context qua tham số (kiểu <code>strtok_r</code>).
+</div></details>
+
+<details class="qa"><summary><span class="tag">STATIC</span><code>static</code> ở phạm vi file có tác dụng gì?</summary><div>
+Internal linkage: symbol chỉ thấy trong file đó. Giúp đóng gói, tránh trùng tên khi link nhiều file, và cho compiler thêm cơ hội inline/loại bỏ hàm không dùng.
+</div></details>
+
+<details class="qa"><summary><span class="tag">STRUCT</span><code>sizeof</code> của struct được tính thế nào? Tại sao có padding?</summary><div>
+Mỗi member đặt ở offset chia hết cho alignment của nó, cuối struct được làm tròn theo alignment lớn nhất. Padding để CPU truy cập đúng alignment trong một lần đọc bus, tránh chậm hoặc fault. Giảm bằng cách sắp xếp member từ lớn đến nhỏ; bỏ hẳn bằng <code>packed</code> nhưng chấp nhận rủi ro truy cập lệch.
+</div></details>
+
+<details class="qa"><summary><span class="tag">STRUCT</span>Có nên gửi struct qua UART/mạng bằng <code>memcpy</code> không?</summary><div>
+Không nên nếu hai đầu khác compiler/kiến trúc: padding, endianness và kích thước kiểu khác nhau. Dùng kiểu cố định độ rộng (<code>uint32_t</code>), serialize từng trường (hoặc packed struct kèm chuyển endian rõ ràng) và có version/CRC cho frame.
+</div></details>
+
+<details class="qa"><summary><span class="tag">UNION</span>Struct và union khác nhau thế nào về bộ nhớ?</summary><div>
+Struct: mỗi member có vùng riêng, kích thước ≥ tổng các member (cộng padding). Union: mọi member chung một vùng, kích thước = member lớn nhất; chỉ giữ hợp lệ giá trị của member vừa ghi.
+</div></details>
+
+<details class="qa"><summary><span class="tag">ENUM</span>Enum khác <code>#define</code> ra sao?</summary><div>
+Enum có kiểu (ít nhất về mặt khai báo), có scope trong C++ <code>enum class</code>, hiện tên trong debugger, tự đánh số, gom nhóm hằng liên quan. <code>#define</code> là thay thế văn bản, không có scope, không kiểm tra kiểu.
+</div></details>
+
+<details class="qa"><summary><span class="tag">V4L2</span>Vì sao trong V4L2 hay thấy union trong struct?</summary><div>
+Cùng một trường có ý nghĩa khác nhau tùy chế độ/type. Ví dụ <code>v4l2_buffer.m</code> là <code>offset</code> (MMAP), <code>userptr</code> (USERPTR) hoặc <code>fd</code> (DMABUF); <code>v4l2_format.fmt</code> tùy <code>type</code> (single-plane, multi-plane, ...). Union tiết kiệm bộ nhớ và giữ ABI ổn định giữa kernel và userspace.
+</div></details>
+</section>
+</div>
+</body>
+</html>

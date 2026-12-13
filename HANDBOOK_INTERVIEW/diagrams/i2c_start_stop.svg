@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="250" viewBox="0 0 720 250" font-family="Segoe UI, Arial, sans-serif">
+<rect width="720" height="250" fill="#ffffff"/>
+<text x="360" y="24" font-size="15" fill="#0f172a" text-anchor="middle" font-weight="700">I2C - điều kiện START và STOP (SDA đổi khi SCL đang CAO)</text>
+<text x="20" y="60" font-size="13" fill="#7c3aed" text-anchor="start" font-weight="700">SCL</text>
+<text x="20" y="130" font-size="13" fill="#0284c7" text-anchor="start" font-weight="700">SDA</text>
+<polyline points="60,50 160,50 160,80 220,80 220,50 280,50 280,80 340,80 340,50 400,50 400,80 460,80 460,50 680,50" fill="none" stroke="#7c3aed" stroke-width="3" stroke-linejoin="miter"/>
+<polyline points="60,120 110,120 110,150 180,150 180,120 310,120 310,150 520,150 520,120 680,120" fill="none" stroke="#0284c7" stroke-width="3" stroke-linejoin="miter"/>
+<line x1="110" y1="40" x2="110" y2="170" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4,3"/>
+<line x1="520" y1="40" x2="520" y2="170" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4,3"/>
+<text x="110" y="190" font-size="13" fill="#dc2626" text-anchor="middle" font-weight="700">START</text>
+<text x="110" y="207" font-size="11" fill="#334155" text-anchor="middle" font-weight="400">SDA: cao → thấp khi SCL cao</text>
+<text x="520" y="190" font-size="13" fill="#dc2626" text-anchor="middle" font-weight="700">STOP</text>
+<text x="520" y="207" font-size="11" fill="#334155" text-anchor="middle" font-weight="400">SDA: thấp → cao khi SCL cao</text>
+<text x="360" y="190" font-size="11" fill="#64748b" text-anchor="middle" font-weight="400">dữ liệu</text>
+<text x="360" y="207" font-size="11" fill="#64748b" text-anchor="middle" font-weight="400">đổi khi SCL thấp,</text>
+<text x="360" y="224" font-size="11" fill="#64748b" text-anchor="middle" font-weight="400">ổn định khi SCL cao</text>
+</svg>

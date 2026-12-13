@@ -6,3 +6,8 @@
 .idea/
 scratch/
 ~$*
+
+# Yocto Disk Images (exceed GitHub 100MB file limit)
+*.wic
+*.wic.*
+*.bmap

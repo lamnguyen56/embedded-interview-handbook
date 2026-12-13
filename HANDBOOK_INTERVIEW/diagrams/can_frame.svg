@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#475569"/></marker>
+</defs>
+<rect width="840" height="360" fill="#ffffff"/>
+<text x="420" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">CAN — Data frame (Classical CAN)</text>
+<text x="26" y="62" font-size="13" font-weight="700" fill="#0f172a">Standard frame (ID 11 bit)</text>
+
+<g stroke="#334155" stroke-width="1.5">
+<rect x="26" y="74" width="36" height="52" fill="#fecaca"/>
+<rect x="62" y="74" width="120" height="52" fill="#fde68a"/>
+<rect x="182" y="74" width="36" height="52" fill="#fde68a"/>
+<rect x="218" y="74" width="36" height="52" fill="#bfdbfe"/>
+<rect x="254" y="74" width="30" height="52" fill="#bfdbfe"/>
+<rect x="284" y="74" width="56" height="52" fill="#bfdbfe"/>
+<rect x="340" y="74" width="130" height="52" fill="#bbf7d0"/>
+<rect x="470" y="74" width="100" height="52" fill="#e9d5ff"/>
+<rect x="570" y="74" width="36" height="52" fill="#e9d5ff"/>
+<rect x="606" y="74" width="36" height="52" fill="#fed7aa"/>
+<rect x="642" y="74" width="36" height="52" fill="#fed7aa"/>
+<rect x="678" y="74" width="76" height="52" fill="#e2e8f0"/>
+<rect x="754" y="74" width="40" height="52" fill="#f1f5f9"/>
+</g>
+<g font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">
+<text x="44" y="98">SOF</text><text x="122" y="98">Identifier</text><text x="200" y="98">RTR</text><text x="236" y="98">IDE</text>
+<text x="269" y="98">r0</text><text x="312" y="98">DLC</text><text x="405" y="98">Data</text><text x="520" y="98">CRC</text>
+<text x="588" y="98">Del</text><text x="624" y="98">ACK</text><text x="660" y="98">Del</text><text x="716" y="98">EOF</text><text x="774" y="98">IFS</text>
+</g>
+<g font-size="10.5" fill="#475569" text-anchor="middle">
+<text x="44" y="116">1 bit</text><text x="122" y="116">11 bit</text><text x="200" y="116">1</text><text x="236" y="116">1</text>
+<text x="269" y="116">1</text><text x="312" y="116">4 bit</text><text x="405" y="116">0–64 bit (0–8 byte)</text><text x="520" y="116">15 bit</text>
+<text x="588" y="116">1</text><text x="624" y="116">1</text><text x="660" y="116">1</text><text x="716" y="116">7 bit</text><text x="774" y="116">3</text>
+</g>
+
+<!-- Field brackets -->
+<g stroke="#475569" stroke-width="1.5" fill="none">
+<polyline points="62,138 62,144 218,144 218,138"/>
+<polyline points="218,138 218,144 340,144 340,138"/>
+<polyline points="340,138 340,144 470,144 470,138"/>
+<polyline points="470,138 470,144 606,144 606,138"/>
+<polyline points="606,138 606,144 678,144 678,138"/>
+<polyline points="678,138 678,144 754,144 754,138"/>
+</g>
+<g font-size="11" font-weight="600" fill="#334155" text-anchor="middle">
+<text x="140" y="160">Arbitration</text><text x="279" y="160">Control</text><text x="405" y="160">Data</text>
+<text x="538" y="160">CRC field</text><text x="642" y="160">ACK field</text><text x="716" y="160">End</text>
+</g>
+
+<line x1="26" y1="186" x2="606" y2="186" stroke="#475569" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="316" y="204" text-anchor="middle" font-size="11.5" fill="#334155">Bit stuffing: sau 5 bit liên tiếp cùng mức, chèn 1 bit đảo (từ SOF đến hết CRC)</text>
+
+<text x="26" y="244" font-size="13" font-weight="700" fill="#0f172a">Extended frame (ID 29 bit = 11 + 18)</text>
+<g stroke="#334155" stroke-width="1.5">
+<rect x="26" y="256" width="36" height="46" fill="#fecaca"/>
+<rect x="62" y="256" width="100" height="46" fill="#fde68a"/>
+<rect x="162" y="256" width="36" height="46" fill="#fde68a"/>
+<rect x="198" y="256" width="36" height="46" fill="#bfdbfe"/>
+<rect x="234" y="256" width="130" height="46" fill="#fde68a"/>
+<rect x="364" y="256" width="36" height="46" fill="#fde68a"/>
+<rect x="400" y="256" width="44" height="46" fill="#bfdbfe"/>
+<rect x="444" y="256" width="56" height="46" fill="#bfdbfe"/>
+<rect x="500" y="256" width="294" height="46" fill="#f1f5f9"/>
+</g>
+<g font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle">
+<text x="44" y="276">SOF</text><text x="112" y="276">ID-A (11)</text><text x="180" y="276">SRR</text><text x="216" y="276">IDE=1</text>
+<text x="299" y="276">ID-B (18 bit)</text><text x="382" y="276">RTR</text><text x="422" y="276">r1 r0</text><text x="472" y="276">DLC</text>
+<text x="647" y="276">Data · CRC · ACK · EOF (giống standard)</text>
+</g>
+<g font-size="10" fill="#475569" text-anchor="middle">
+<text x="44" y="293">1</text><text x="112" y="293">11</text><text x="180" y="293">1</text><text x="216" y="293">1</text><text x="299" y="293">18</text>
+<text x="382" y="293">1</text><text x="422" y="293">2</text><text x="472" y="293">4</text>
+</g>
+
+<text x="26" y="330" font-size="11.5" fill="#334155">Dominant = 0, Recessive = 1 · SOF luôn dominant · ID nhỏ = ưu tiên cao · IDE=0: standard, IDE=1: extended</text>
+<text x="26" y="348" font-size="11.5" fill="#334155">ACK slot: bên phát gửi recessive; bất kỳ node nào nhận đúng sẽ ghi đè thành dominant · CRC bên nhận tính lại và so sánh</text>
+</svg>

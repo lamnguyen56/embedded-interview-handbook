@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#334155"/></marker>
+</defs>
+<rect width="900" height="420" fill="#ffffff"/>
+<text x="450" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">UDS over CAN (ISO-TP) — đọc VIN: ReadDataByIdentifier 0xF190, trả lời nhiều frame</text>
+
+<rect x="90" y="44" width="160" height="38" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+<text x="170" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#0c4a6e">Tester (client)</text>
+<rect x="650" y="44" width="160" height="38" rx="8" fill="#f0fdf4" stroke="#059669" stroke-width="2"/>
+<text x="730" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#065f46">ECU (server)</text>
+<line x1="170" y1="82" x2="170" y2="400" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,5"/>
+<line x1="730" y1="82" x2="730" y2="400" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,5"/>
+
+<line x1="172" y1="130" x2="728" y2="130" stroke="#0284c7" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="450" y="120" text-anchor="middle" font-size="14" font-family="Consolas, monospace" font-weight="700" fill="#0c4a6e">03 22 F1 90</text>
+<text x="450" y="148" text-anchor="middle" font-size="11.5" fill="#475569">Single Frame (SF) · SID 0x22 · DID 0xF190 · CAN ID 0x7E0</text>
+
+<line x1="728" y1="190" x2="172" y2="190" stroke="#059669" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="450" y="180" text-anchor="middle" font-size="14" font-family="Consolas, monospace" font-weight="700" fill="#065f46">10 14 62 F1 90 xx xx xx</text>
+<text x="450" y="208" text-anchor="middle" font-size="11.5" fill="#475569">First Frame (FF) · tổng 0x14 = 20 byte · 62 = 0x22 + 0x40 (positive response) · CAN ID 0x7E8</text>
+
+<line x1="172" y1="250" x2="728" y2="250" stroke="#0284c7" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="450" y="240" text-anchor="middle" font-size="14" font-family="Consolas, monospace" font-weight="700" fill="#0c4a6e">30 00 00</text>
+<text x="450" y="268" text-anchor="middle" font-size="11.5" fill="#475569">Flow Control (FC) · ClearToSend · BlockSize = 0 · STmin = 0</text>
+
+<line x1="728" y1="310" x2="172" y2="310" stroke="#059669" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="450" y="300" text-anchor="middle" font-size="14" font-family="Consolas, monospace" font-weight="700" fill="#065f46">21 xx xx xx xx xx xx xx</text>
+<text x="450" y="328" text-anchor="middle" font-size="11.5" fill="#475569">Consecutive Frame #1 (CF) · 7 byte VIN</text>
+
+<line x1="728" y1="364" x2="172" y2="364" stroke="#059669" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="450" y="354" text-anchor="middle" font-size="14" font-family="Consolas, monospace" font-weight="700" fill="#065f46">22 xx xx xx xx xx xx xx</text>
+<text x="450" y="382" text-anchor="middle" font-size="11.5" fill="#475569">Consecutive Frame #2 (CF) · 7 byte VIN → đủ 17 ký tự (3 + 7 + 7)</text>
+
+<text x="450" y="412" text-anchor="middle" font-size="11" fill="#64748b">Nibble đầu byte PCI: 0 = SF · 1 = FF · 2 = CF (số thứ tự 1..F, 0, 1...) · 3 = FC</text>
+</svg>

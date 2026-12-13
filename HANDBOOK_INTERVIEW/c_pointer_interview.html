@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Con trỏ (Pointer) cho Embedded — Ôn phỏng vấn ~2 năm kinh nghiệm</title>
+<style>
+  :root{--bg:#f4f7fb;--card:#fff;--fg:#0f172a;--bd:#dbe3ef;--pri:#0284c7;--soft:#e0f2fe;--warn:#fef3c7;--wb:#d97706;--ok:#d1fae5;--okb:#059669;--bad:#fee2e2;--badb:#dc2626;--code:#0d1624}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15.5px/1.75 "Segoe UI",Inter,system-ui,sans-serif}
+  header{background:linear-gradient(120deg,#0f2a4a,#0284c7);color:#fff;padding:28px 5%}
+  header h1{margin:0 0 6px;font-size:26px}
+  header p{margin:0;color:#cfe8f7;max-width:900px}
+  .wrap{max-width:1100px;margin:0 auto;padding:22px}
+  nav{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 18px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:8px 18px}
+  nav a{color:var(--pri);text-decoration:none;font-weight:600;font-size:14px}
+  section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:26px 30px;margin-bottom:22px}
+  h2{margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid var(--bd);font-size:22px}
+  h3{margin:24px 0 8px;font-size:17.5px}
+  p{margin:10px 0}
+  code{font-family:Consolas,"JetBrains Mono",monospace;background:#edf3fa;color:#075985;padding:1px 6px;border-radius:4px;font-size:.9em}
+  pre{background:var(--code);color:#e2e8f0;padding:14px 18px;border-radius:10px;overflow-x:auto;font:13px/1.65 Consolas,"JetBrains Mono",monospace;margin:12px 0}
+  pre code{background:none;color:inherit;padding:0}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin:14px 0}
+  th,td{border-bottom:1px solid var(--bd);padding:10px 12px;text-align:left;vertical-align:top}
+  th{background:#eef4fb}
+  .box{border-left:4px solid var(--pri);background:var(--soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+  .box.w{border-color:var(--wb);background:var(--warn)}
+  .box.g{border-color:var(--okb);background:var(--ok)}
+  .box.r{border-color:var(--badb);background:var(--bad)}
+  .box b.t{display:block;margin-bottom:4px}
+  .qa{border:1px solid var(--bd);border-radius:10px;margin:10px 0;background:#fafcfe}
+  .qa summary{cursor:pointer;padding:11px 16px;font-weight:650;color:#0c4a6e}
+  .qa div{padding:2px 18px 14px}
+  .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.8px;padding:2px 9px;border-radius:99px;background:#e0e7ff;color:#3730a3;margin-right:6px}
+  ul{padding-left:22px} li{margin:5px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Con trỏ (Pointer) — Bản ôn phỏng vấn Embedded (~2 năm kinh nghiệm)</h1>
+  <p>Cơ bản → const/volatile → void* → con trỏ hàm &amp; callback → con trỏ cấp 2 → lỗi bộ nhớ → tham chiếu → smart pointer. Mỗi phần có câu trả lời ngắn, chiều sâu hay bị hỏi, và bẫy thường gặp.</p>
+</header>
+<div class="wrap">
+<nav>
+  <a href="#basic">1. Nền tảng</a>
+  <a href="#const">2. const / volatile</a>
+  <a href="#void">3. void*</a>
+  <a href="#fp">4. Con trỏ hàm &amp; callback</a>
+  <a href="#pp">5. Con trỏ cấp 2</a>
+  <a href="#bugs">6. Lỗi kinh điển</a>
+  <a href="#ref">7. Reference vs Pointer</a>
+  <a href="#smart">8. Smart pointer</a>
+  <a href="#real">9. Gặp ở đâu trong thực tế</a>
+  <a href="#qa">10. Câu hỏi hay bị hỏi</a>
+</nav>
+
+<!-- ============ 0. Review draft ============ -->
+<section id="fix">
+<h2>0. Những chỗ cần sửa trong bản nháp của bạn</h2>
+<table>
+<tr><th>Bản nháp</th><th>Vấn đề</th><th>Cách nói đúng</th></tr>
+<tr><td>"Khai báo con trỏ mà không gán địa chỉ thì phải khai báo con trỏ NULL"</td><td>Đúng ý nhưng diễn đạt chưa chuẩn</td><td>Con trỏ chưa khởi tạo là <b>wild pointer</b> (chứa rác). Phải <b>khởi tạo bằng <code>NULL</code></b> (C++11: <code>nullptr</code>) hoặc địa chỉ hợp lệ.</td></tr>
+<tr><td>"void* truy cập được bất kỳ kiểu dữ liệu nào … muốn in giá trị phải ép kiểu"</td><td><code>void*</code> <b>không truy cập</b> dữ liệu được</td><td><code>void*</code> chỉ <b>chứa địa chỉ</b> của kiểu bất kỳ. Không dereference, không (chuẩn) cộng trừ. Phải cast về kiểu cụ thể mới đọc/ghi được.</td></tr>
+<tr><td>Smart pointer "có hai loại chính"</td><td>Thiếu loại thứ ba</td><td>Có <b>ba</b>: <code>unique_ptr</code>, <code>shared_ptr</code>, <code>weak_ptr</code>. Và <code>auto_ptr</code> đã bị gỡ ở C++17.</td></tr>
+<tr><td>"Kích thước biến tham chiếu phụ thuộc kiểu dữ liệu"</td><td>Không chính xác</td><td><code>sizeof(ref)</code> cho kích thước của <b>đối tượng được tham chiếu</b>. Bản thân reference lưu thế nào thì <b>chuẩn không quy định</b> (thường được cài như con trỏ).</td></tr>
+<tr><td>"Kích thước con trỏ là cố định"</td><td>Cố định theo <b>kiến trúc</b>, không phải tuyệt đối</td><td>4 byte trên hệ 32-bit, 8 byte trên hệ 64-bit (không phụ thuộc kiểu trỏ tới).</td></tr>
+<tr><td>"Tham chiếu dùng để truyền vào hàm khi muốn giá trị thay đổi; con trỏ thì <i>pass by value</i> và <i>pass by reference</i>"</td><td>Lẫn lộn khái niệm</td><td>C <b>không có</b> pass-by-reference. Truyền con trỏ vẫn là <b>pass by value</b> (copy địa chỉ), nhưng nhờ địa chỉ đó hàm sửa được dữ liệu gốc. Reference (C++) mới là cú pháp "alias".</td></tr>
+</table>
+</section>
+
+<!-- ============ 1 ============ -->
+<section id="basic">
+<h2>1. Nền tảng</h2>
+<div class="box g"><b class="t">Câu trả lời ngắn</b>
+Con trỏ là một biến mà <b>giá trị của nó là địa chỉ bộ nhớ</b>. Kiểu của con trỏ cho compiler biết dữ liệu tại địa chỉ đó rộng bao nhiêu byte và diễn giải ra sao khi dereference và khi cộng trừ.
+</div>
+<pre><code>int x = 10;
+int *p = &amp;x;     // p chứa địa chỉ của x
+*p = 20;         // ghi qua con trỏ -> x == 20
+int *q = NULL;   // luôn khởi tạo
+</code></pre>
+
+<h3>Con trỏ số học (pointer arithmetic)</h3>
+<ul>
+  <li><code>p + n</code> tiến <code>n * sizeof(*p)</code> <b>byte</b>, không phải n byte.</li>
+  <li><code>a[i]</code> tương đương <code>*(a + i)</code> (vì vậy <code>i[a]</code> cũng hợp lệ).</li>
+  <li>Hiệu hai con trỏ cùng mảng cho <code>ptrdiff_t</code> (số phần tử). Chỉ so sánh/trừ khi cùng một mảng.</li>
+  <li>Muốn đi theo byte: ép sang <code>uint8_t *</code> (hoặc <code>char *</code>).</li>
+</ul>
+
+<h3>Mảng và con trỏ không phải một</h3>
+<pre><code>int a[5];
+sizeof(a)      // 20: kích thước cả mảng
+int *p = a;    // a "phân rã" (decay) thành &amp;a[0]
+sizeof(p)      // 4 hoặc 8: kích thước con trỏ
+&amp;a             // kiểu int (*)[5], &amp;a + 1 nhảy cả 20 byte
+void f(int arr[]) { sizeof(arr); }  // arr thực chất là int * -> mất kích thước
+</code></pre>
+<div class="box w"><b class="t">Bẫy hay bị hỏi</b>
+<code>sizeof(arr)/sizeof(arr[0])</code> chỉ đúng khi <code>arr</code> là mảng thật trong cùng scope; trong hàm nhận tham số mảng nó trả sai. Luôn truyền kèm độ dài.
+</div>
+
+<h3>Kích thước con trỏ</h3>
+<p>4 byte trên MCU 32-bit (Cortex-M), 8 byte trên 64-bit (AArch64, x86-64), 2 byte trên một số MCU 8/16-bit. Muốn lưu con trỏ vào số nguyên: dùng <code>uintptr_t</code>, không phải <code>int</code>/<code>long</code> (trên Windows 64-bit <code>long</code> chỉ 4 byte).</p>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="const">
+<h2>2. const và volatile với con trỏ</h2>
+<p>Đọc khai báo <b>từ phải sang trái</b>:</p>
+<table>
+<tr><th>Khai báo</th><th>Đọc là</th><th>Đổi được dữ liệu?</th><th>Đổi được địa chỉ?</th></tr>
+<tr><td><code>const int *p</code> (= <code>int const *p</code>)</td><td>p là con trỏ tới int hằng</td><td>Không (<code>*p = 1</code> lỗi)</td><td>Có</td></tr>
+<tr><td><code>int *const p</code></td><td>p là con trỏ hằng tới int</td><td>Có</td><td>Không</td></tr>
+<tr><td><code>const int *const p</code></td><td>hằng tới hằng</td><td>Không</td><td>Không</td></tr>
+</table>
+<p>Quy tắc thực hành: tham số con trỏ chỉ đọc thì khai báo <code>const T *</code> (ví dụ <code>size_t strlen(const char *s)</code>).</p>
+
+<h3>volatile — chìa khóa của embedded</h3>
+<pre><code>#define GPIOA_ODR  (*(volatile uint32_t *)0x40020014u)   // memory-mapped register
+GPIOA_ODR |= (1u &lt;&lt; 5);
+
+volatile uint32_t *reg = (volatile uint32_t *)0x40020014u;
+while ((*reg &amp; READY) == 0) { }   // không có volatile, -O2 có thể tối ưu thành vòng lặp vô hạn
+</code></pre>
+<ul>
+  <li><code>volatile int *p</code>: dữ liệu tại địa chỉ đó có thể đổi ngoài tầm kiểm soát của chương trình (thanh ghi, ISR, DMA) → compiler không cache/loại bỏ truy cập.</li>
+  <li><code>int *volatile p</code>: chính biến con trỏ là volatile (ít gặp).</li>
+  <li><code>const volatile uint32_t *</code>: thanh ghi chỉ đọc (ví dụ thanh ghi trạng thái): chương trình không ghi nhưng phần cứng tự đổi.</li>
+  <li><b>volatile không phải atomic và không thay thế mutex/barrier</b>. Nó chỉ chống tối ưu hóa truy cập.</li>
+</ul>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="void">
+<h2>3. void pointer</h2>
+<div class="box g"><b class="t">Câu trả lời ngắn</b>
+<code>void *</code> là con trỏ <b>generic</b>: chứa địa chỉ của đối tượng thuộc <b>kiểu bất kỳ</b> nhưng không mang thông tin kích thước/kiểu. Vì vậy <b>không dereference trực tiếp</b> và (theo chuẩn C) không cộng trừ; phải cast sang kiểu cụ thể trước khi dùng.
+</div>
+<pre><code>void *mem = malloc(64);           // C: không cần cast
+uint8_t *bytes = (uint8_t *)mem;  // cast để thao tác theo byte
+bytes[0] = 0xAA;
+
+float f = 3.14f;
+void *vp = &amp;f;
+printf("%f\n", *(float *)vp);     // cast rồi mới dereference
+</code></pre>
+<ul>
+  <li><b>C:</b> gán <code>void*</code> ↔ <code>T*</code> ngầm định được. <b>C++:</b> từ <code>void*</code> sang <code>T*</code> phải cast tường minh (<code>static_cast</code>).</li>
+  <li><b>Số học trên <code>void*</code></b> không chuẩn; GCC cho phép như <code>char*</code> (mở rộng GNU), đừng dựa vào nó trong code portable.</li>
+  <li><b>Dùng khi nào:</b> <code>malloc/free</code>, <code>memcpy/memset</code>, <code>qsort/bsearch</code> (so sánh generic), tham số <code>void *user_data</code> trong callback, kết quả <code>mmap()</code>, API generic kiểu <code>list_head</code>/<code>container_of</code>.</li>
+  <li><b>Đánh đổi:</b> mất kiểm tra kiểu — cast sai kiểu là lỗi chỉ lộ ra lúc chạy.</li>
+  <li><code>void *</code> không đảm bảo chứa được <b>con trỏ hàm</b> (chuẩn C không cho phép; POSIX <code>dlsym</code> là ngoại lệ có chủ đích).</li>
+</ul>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="fp">
+<h2>4. Con trỏ hàm và Callback</h2>
+<div class="box g"><b class="t">Câu trả lời ngắn</b>
+Con trỏ hàm lưu <b>địa chỉ đầu của hàm</b> trong <code>.text</code>. Nhờ nó, hàm có thể được <b>truyền như tham số</b>, lưu vào mảng/struct, và gọi gián tiếp lúc chạy. Callback là một ứng dụng: bên dưới (thư viện/driver) gọi ngược lên hàm do bên trên (ứng dụng) đăng ký.
+</div>
+
+<h3>Cú pháp (dùng typedef cho dễ đọc)</h3>
+<pre><code>int add(int a, int b) { return a + b; }
+int sub(int a, int b) { return a - b; }
+
+int (*fp)(int, int) = add;          // fp: con trỏ tới hàm nhận (int,int) trả int
+int r = fp(2, 3);                   // hoặc (*fp)(2, 3)
+
+typedef int (*binop_t)(int, int);   // đặt tên kiểu
+binop_t table[] = { add, sub };     // mảng con trỏ hàm -> dispatch table
+int r2 = table[1](9, 4);
+</code></pre>
+<div class="box w"><b class="t">Bẫy</b>
+<code>int *f(int)</code> là <i>hàm trả về con trỏ int</i>, còn <code>int (*f)(int)</code> mới là <i>con trỏ tới hàm</i>. Dấu ngoặc quyết định. Con trỏ hàm không có số học con trỏ và không nên cast sang kiểu khác rồi gọi (undefined behavior).
+</div>
+
+<h3>Callback đúng cách: luôn kèm <code>void *ctx</code></h3>
+<pre><code>typedef void (*evt_cb_t)(int evt, void *ctx);
+
+static evt_cb_t g_cb;
+static void    *g_ctx;
+
+int  lib_register(evt_cb_t cb, void *ctx) {
+    if (!cb) return -1;           // luôn kiểm tra NULL trước khi gọi
+    g_cb = cb; g_ctx = ctx;
+    return 0;
+}
+void lib_on_event(int evt) {      // thư viện gọi ngược lên ứng dụng
+    if (g_cb) g_cb(evt, g_ctx);
+}
+
+// Ứng dụng
+static void on_event(int evt, void *ctx) {
+    struct app *a = ctx;          // lấy lại ngữ cảnh của mình
+    a-&gt;last_evt = evt;
+}
+lib_register(on_event, &amp;my_app);
+</code></pre>
+
+<h3>Lợi ích (đúng ý bản nháp, nói gọn lại)</h3>
+<ul>
+  <li><b>Tách lớp / đảo phụ thuộc:</b> thư viện không cần biết ứng dụng, chỉ biết "gọi hàm này khi có sự kiện".</li>
+  <li><b>Tái sử dụng:</b> cùng một thư viện, nhiều ứng dụng đăng ký xử lý khác nhau (ví dụ <code>qsort</code> với hàm so sánh khác nhau).</li>
+  <li><b>Bất đồng bộ:</b> báo hoàn thành DMA, UART RX xong, timer hết hạn, request hoàn tất.</li>
+</ul>
+
+<h3>Điểm sâu hay bị hỏi</h3>
+<ul>
+  <li><b>Callback chạy ở ngữ cảnh nào?</b> Nếu được gọi từ ISR thì phải ngắn, không block, không <code>malloc</code>, không <code>printf</code> nặng; đẩy việc sang task bằng queue/semaphore.</li>
+  <li><b>Vòng đời của <code>ctx</code>:</b> đối tượng ctx trỏ tới phải còn sống khi callback được gọi (không trỏ tới biến cục bộ đã ra khỏi scope).</li>
+  <li><b>Reentrancy:</b> callback có thể gọi lại thư viện từ bên trong → thiết kế phải chịu được.</li>
+  <li><b>Hủy đăng ký:</b> cần API unregister, tránh gọi vào đối tượng đã bị hủy.</li>
+  <li><b>C++:</b> thay con trỏ hàm bằng <code>std::function</code> / lambda (có thể capture ngữ cảnh) hoặc con trỏ tới member; trên MCU cẩn thận chi phí của <code>std::function</code> (có thể cấp phát heap).</li>
+  <li><b>Dispatch table thay <code>switch</code>:</b> mảng con trỏ hàm cho state machine / command parser (có kiểm tra index trước khi gọi).</li>
+</ul>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="pp">
+<h2>5. Con trỏ cấp 2 (pointer to pointer)</h2>
+<p>Con trỏ lưu địa chỉ của <b>một con trỏ khác</b> (<code>int **pp</code>). Lý do tồn tại: C chỉ có truyền theo giá trị, nên muốn hàm <b>sửa chính giá trị con trỏ</b> của caller thì phải truyền địa chỉ của con trỏ đó.</p>
+<pre><code>// SAI: p trong hàm chỉ là bản sao
+void alloc_bad(uint8_t *p, size_t n)  { p = malloc(n); }       // caller vẫn NULL, và rò rỉ
+
+// ĐÚNG: truyền địa chỉ của con trỏ
+int alloc_ok(uint8_t **out, size_t n) {
+    *out = malloc(n);
+    return *out ? 0 : -1;
+}
+uint8_t *buf = NULL;
+if (alloc_ok(&amp;buf, 128) == 0) { /* dùng buf */ free(buf); buf = NULL; }
+</code></pre>
+<p><b>Dùng nhiều trong thực tế:</b></p>
+<ul>
+  <li>Hàm cấp phát/khởi tạo trả handle qua tham số: <code>int dev_open(struct dev **out)</code>.</li>
+  <li><code>argv</code>: <code>char **argv</code> là mảng các chuỗi.</li>
+  <li>Thao tác danh sách liên kết: chèn/xóa đầu danh sách mà không cần xử lý riêng trường hợp head (<code>struct node **link</code>).</li>
+  <li>Mảng 2 chiều cấp phát động (mảng con trỏ tới từng hàng).</li>
+</ul>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="bugs">
+<h2>6. Các lỗi con trỏ kinh điển (câu hỏi "bạn từng gặp bug gì?")</h2>
+<table>
+<tr><th>Lỗi</th><th>Mô tả</th><th>Phòng tránh / phát hiện</th></tr>
+<tr><td><b>Wild pointer</b></td><td>Dùng con trỏ chưa khởi tạo</td><td>Khởi tạo <code>NULL</code> ngay khi khai báo; bật <code>-Wall -Wextra</code></td></tr>
+<tr><td><b>NULL dereference</b></td><td>Truy cập qua con trỏ NULL → crash / HardFault</td><td>Kiểm tra giá trị trả về của <code>malloc</code>, API; <code>assert</code></td></tr>
+<tr><td><b>Dangling pointer</b></td><td>Trỏ tới vùng đã free hoặc biến cục bộ đã hết scope</td><td>Gán <code>NULL</code> sau <code>free</code>; không trả địa chỉ biến local</td></tr>
+<tr><td><b>Use-after-free</b></td><td>Đọc/ghi sau khi <code>free</code></td><td>AddressSanitizer, Valgrind</td></tr>
+<tr><td><b>Double free</b></td><td>Free hai lần một vùng</td><td>Gán <code>NULL</code> sau free (<code>free(NULL)</code> an toàn)</td></tr>
+<tr><td><b>Memory leak</b></td><td>Mất địa chỉ vùng cấp phát mà chưa free</td><td>Quy ước ai cấp phát ai giải phóng; Valgrind/ASan; RAII (C++)</td></tr>
+<tr><td><b>Buffer overflow</b></td><td>Ghi vượt biên mảng</td><td>Luôn kèm độ dài; <code>snprintf</code>, <code>memcpy_s</code>-style; ASan</td></tr>
+<tr><td><b>Unaligned access</b></td><td>Cast <code>uint8_t*</code> sang <code>uint32_t*</code> rồi đọc lệch địa chỉ</td><td>Dùng <code>memcpy</code> để đọc/ghi; kiểm tra alignment</td></tr>
+<tr><td><b>Strict aliasing</b></td><td>Truy cập cùng vùng nhớ qua hai kiểu con trỏ không tương thích → UB, -O2 cho kết quả lạ</td><td>Dùng <code>char*</code>/<code>memcpy</code>/<code>union</code> (C); <code>-fno-strict-aliasing</code> (Linux kernel dùng)</td></tr>
+<tr><td><b>Stack overflow</b></td><td>Mảng lớn trong hàm, đệ quy sâu</td><td>Đưa buffer lớn ra static/heap; đo stack watermark</td></tr>
+</table>
+<pre><code>char *bad(void) { char buf[16] = "hi"; return buf; }   // trả địa chỉ biến local -> dangling
+
+free(p); p = NULL;         // thói quen tốt
+</code></pre>
+<div class="box"><b class="t">Mẹo embedded</b>
+Nhiều hệ thống an toàn (MISRA, automotive) <b>cấm cấp phát động sau khi khởi động</b> để tránh phân mảnh heap và <code>malloc</code> trả NULL ở thời điểm không lường trước. Hãy dùng <b>pool tĩnh / buffer tĩnh</b> khi có thể.
+</div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="ref">
+<h2>7. Reference (C++) vs Pointer</h2>
+<table>
+<tr><th>Tiêu chí</th><th>Pointer</th><th>Reference</th></tr>
+<tr><td>Khởi tạo</td><td>Không bắt buộc (nhưng nên)</td><td><b>Bắt buộc</b> khi khai báo</td></tr>
+<tr><td>Có thể NULL</td><td>Có (<code>nullptr</code>)</td><td>Không (không có "null reference" hợp lệ)</td></tr>
+<tr><td>Đổi đối tượng trỏ tới</td><td>Có (gán lại địa chỉ)</td><td><b>Không</b>, gắn cố định với đối tượng ban đầu</td></tr>
+<tr><td>Cú pháp truy cập</td><td><code>*p</code>, <code>p-&gt;m</code></td><td>Như biến thường: <code>r</code>, <code>r.m</code></td></tr>
+<tr><td>Số học</td><td>Có</td><td>Không</td></tr>
+<tr><td>Cấp độ gián tiếp</td><td>Con trỏ cấp 2, 3, …</td><td>Không có "reference tới reference" (trừ rvalue/forwarding reference)</td></tr>
+<tr><td>Mảng</td><td>Mảng con trỏ được</td><td>Không có mảng reference</td></tr>
+<tr><td><code>sizeof</code></td><td>Kích thước con trỏ</td><td>Kích thước đối tượng được tham chiếu</td></tr>
+<tr><td>Có ở C?</td><td>Có</td><td><b>Không</b> (chỉ C++)</td></tr>
+</table>
+<pre><code>void inc_ptr(int *p) { if (p) ++*p; }   // gọi: inc_ptr(&amp;x)  (có thể truyền NULL)
+void inc_ref(int &amp;r) { ++r; }            // gọi: inc_ref(x)   (luôn hợp lệ)
+void show(const std::string &amp;s);         // const&amp;: không copy, không sửa -> tham số chỉ đọc cho đối tượng lớn
+</code></pre>
+<div class="box"><b class="t">Cách chọn</b>
+<b>Reference</b> khi tham số bắt buộc phải có, không đổi đối tượng. <b>Pointer</b> khi tham số có thể vắng (<code>nullptr</code>), cần đổi đối tượng trỏ tới, hoặc làm việc với API C / phần cứng. Về hiệu năng, hai thứ thường sinh cùng mã máy; khác biệt chủ yếu là ngữ nghĩa và an toàn.
+</div>
+<div class="box w"><b class="t">Nhớ đúng</b>
+Truyền con trỏ vào hàm vẫn là <b>pass by value</b> (copy giá trị địa chỉ). Hàm sửa được dữ liệu gốc vì nó có địa chỉ, nhưng nếu hàm gán lại chính con trỏ tham số thì caller không thấy (xem mục con trỏ cấp 2).
+</div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="smart">
+<h2>8. Smart pointer (C++11 trở lên)</h2>
+<div class="box g"><b class="t">Câu trả lời ngắn</b>
+Smart pointer là lớp template bọc con trỏ thô, áp dụng <b>RAII</b>: sở hữu tài nguyên và tự giải phóng trong destructor, nhờ đó tránh leak, double free, và an toàn khi có exception/return sớm.
+</div>
+
+<table>
+<tr><th></th><th><code>unique_ptr</code></th><th><code>shared_ptr</code></th><th><code>weak_ptr</code></th></tr>
+<tr><td>Sở hữu</td><td>Độc quyền, 1 chủ</td><td>Chia sẻ, đếm tham chiếu</td><td>Không sở hữu (quan sát)</td></tr>
+<tr><td>Copy</td><td>Cấm; chỉ <code>std::move</code></td><td>Được (tăng ref count)</td><td>Được</td></tr>
+<tr><td>Chi phí</td><td>Gần như bằng con trỏ thô (zero-overhead)</td><td>Thêm control block trên heap + đếm (atomic)</td><td>Đi kèm control block của shared_ptr</td></tr>
+<tr><td>Dùng khi</td><td>Mặc định cho quyền sở hữu</td><td>Nhiều chủ thật sự cùng sống chung</td><td>Phá vòng tham chiếu, cache, observer</td></tr>
+</table>
+<pre><code>auto a = std::make_unique&lt;Frame&gt;(1280, 720);
+auto b = std::move(a);               // a trở thành nullptr, b sở hữu
+
+auto s1 = std::make_shared&lt;Frame&gt;();
+auto s2 = s1;                        // use_count() == 2
+std::weak_ptr&lt;Frame&gt; w = s1;         // không tăng count
+if (auto locked = w.lock()) { /* còn sống thì dùng */ }
+
+// RAII cho tài nguyên không phải bộ nhớ (custom deleter)
+std::unique_ptr&lt;FILE, decltype(&amp;fclose)&gt; f(fopen("a.bin", "rb"), &amp;fclose);
+</code></pre>
+<ul>
+  <li><b>Ưu tiên <code>make_unique</code>/<code>make_shared</code></b> thay vì <code>new</code> trực tiếp (an toàn exception, <code>make_shared</code> gộp 1 lần cấp phát).</li>
+  <li><b>Vòng tham chiếu:</b> hai <code>shared_ptr</code> trỏ vào nhau thì count không về 0 → leak. Giải pháp: một chiều dùng <code>weak_ptr</code>.</li>
+  <li><b>Thread-safety:</b> ref count của <code>shared_ptr</code> an toàn đa luồng; <b>đối tượng bên trong thì không</b>.</li>
+  <li><b>Tham số hàm:</b> chỉ <b>dùng</b> đối tượng thì nhận <code>T&amp;</code>/<code>T*</code> (non-owning), đừng truyền <code>shared_ptr</code> theo giá trị vô cớ.</li>
+  <li><b>Embedded:</b> <code>unique_ptr</code> dùng thoải mái (chi phí 0). <code>shared_ptr</code> cẩn thận vì tốn heap và atomic; nhiều dự án firmware tắt exception/RTTI và hạn chế heap. Với C thuần không có smart pointer — bù bằng quy ước sở hữu và các hàm <code>xxx_create()/xxx_destroy()</code>.</li>
+  <li><code>auto_ptr</code> đã bị loại ở C++17, đừng dùng.</li>
+</ul>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="real">
+<h2>9. Gặp ở đâu trong thực tế (có thể dùng làm ví dụ khi phỏng vấn)</h2>
+<ul>
+  <li><b>Thanh ghi phần cứng:</b> <code>volatile uint32_t *</code> trỏ vào địa chỉ MMIO.</li>
+  <li><b>Linux driver:</b> bảng con trỏ hàm <code>struct file_operations { .open, .read, .unlocked_ioctl, .mmap }</code>; V4L2 dùng <code>struct v4l2_ioctl_ops</code>, <code>vb2_ops</code>. Đây chính là "polymorphism" kiểu C.</li>
+  <li><b><code>container_of</code>:</b> từ con trỏ tới member suy ra con trỏ struct cha (dựa trên <code>offsetof</code>) — nền tảng của <code>list_head</code> trong kernel.</li>
+  <li><b>V4L2 userspace:</b> <code>mmap()</code> trả <code>void *</code> tới buffer ảnh; cast sang <code>uint8_t *</code> để duyệt điểm ảnh; <code>VIDIOC_QUERYBUF</code> rồi <code>mmap</code> từng buffer lưu vào mảng struct {void *start; size_t length;}.</li>
+  <li><b>libcamera (C++):</b> signal/slot như <code>requestCompleted</code> là callback; <code>std::unique_ptr&lt;Request&gt;</code> mô tả quyền sở hữu request.</li>
+  <li><b>Callback + ISR:</b> HAL (ví dụ STM32) gọi <code>HAL_UART_RxCpltCallback()</code> khi hoàn tất; hoặc đăng ký handler qua con trỏ hàm.</li>
+</ul>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="qa">
+<h2>10. Câu hỏi hay bị hỏi (bấm để xem đáp án)</h2>
+
+<details class="qa"><summary><span class="tag">BASIC</span>Con trỏ là gì? Kích thước của nó bao nhiêu?</summary><div>
+Biến chứa địa chỉ bộ nhớ. Kích thước phụ thuộc kiến trúc (4 byte trên hệ 32-bit, 8 byte trên 64-bit), không phụ thuộc kiểu được trỏ tới. Kiểu chỉ quyết định cách dereference và bước nhảy khi cộng trừ.
+</div></details>
+
+<details class="qa"><summary><span class="tag">BASIC</span>Khác nhau giữa <code>NULL</code>, con trỏ chưa khởi tạo và con trỏ void?</summary><div>
+<code>NULL</code>: giá trị "không trỏ tới đâu", an toàn để kiểm tra. Chưa khởi tạo: chứa rác (wild pointer), dereference là lỗi. <code>void *</code>: là một <i>kiểu</i> con trỏ generic; nó có thể mang giá trị NULL hoặc địa chỉ hợp lệ. Ba khái niệm khác bản chất.
+</div></details>
+
+<details class="qa"><summary><span class="tag">ARR</span>Mảng và con trỏ khác nhau thế nào?</summary><div>
+Mảng là vùng nhớ liên tiếp có kích thước cố định, <code>sizeof</code> trả cả mảng, tên mảng không gán lại được. Con trỏ là biến chứa địa chỉ, gán lại được, <code>sizeof</code> là kích thước con trỏ. Khi truyền vào hàm, mảng "phân rã" thành con trỏ và mất thông tin kích thước.
+</div></details>
+
+<details class="qa"><summary><span class="tag">CONST</span>Phân biệt <code>const int *p</code>, <code>int *const p</code>, <code>const int *const p</code>.</summary><div>
+Đọc từ phải sang trái: (1) con trỏ tới int hằng — đổi được địa chỉ, không đổi được dữ liệu; (2) con trỏ hằng tới int — không đổi địa chỉ, đổi được dữ liệu; (3) cả hai đều cố định.
+</div></details>
+
+<details class="qa"><summary><span class="tag">VOLATILE</span>Vì sao truy cập thanh ghi dùng <code>volatile</code>? Có thể vừa <code>const</code> vừa <code>volatile</code> không?</summary><div>
+Giá trị tại địa chỉ đó có thể thay đổi bởi phần cứng/ISR ngoài tầm kiểm soát của compiler; không có volatile, compiler có thể cache vào thanh ghi CPU hoặc loại bỏ truy cập. Có thể: <code>const volatile</code> cho thanh ghi chỉ đọc (chương trình không ghi, nhưng phần cứng tự đổi). volatile không đảm bảo atomic.
+</div></details>
+
+<details class="qa"><summary><span class="tag">VOID</span><code>void *</code> dùng làm gì? Hạn chế?</summary><div>
+Con trỏ generic để viết API độc lập kiểu (<code>malloc</code>, <code>memcpy</code>, <code>qsort</code>, <code>void *user_data</code> trong callback). Hạn chế: không dereference, không (chuẩn) số học, mất kiểm tra kiểu nên cast sai chỉ lộ ra lúc chạy. C++ yêu cầu cast tường minh khi chuyển từ <code>void *</code>.
+</div></details>
+
+<details class="qa"><summary><span class="tag">FUNC</span>Con trỏ hàm là gì? Cho ví dụ dùng thực tế.</summary><div>
+Biến lưu địa chỉ hàm, cho phép chọn/gọi hàm lúc chạy. Ví dụ: callback, bảng dispatch cho state machine/command parser, bảng thao tác của driver (<code>file_operations</code>), hàm so sánh của <code>qsort</code>.
+</div></details>
+
+<details class="qa"><summary><span class="tag">CB</span>Callback là gì? Vì sao thường kèm <code>void *ctx</code>?</summary><div>
+Hàm do bên trên đăng ký để bên dưới gọi lại khi có sự kiện, giúp tách lớp. Con trỏ hàm thuần không mang trạng thái, nên kèm <code>void *ctx</code> để thư viện trả lại ngữ cảnh của ứng dụng (thay cho biến global hoặc closure vốn không có trong C). Cần chú ý vòng đời của ctx, ngữ cảnh gọi (ISR?), và khả năng reentrancy.
+</div></details>
+
+<details class="qa"><summary><span class="tag">PP</span>Khi nào cần con trỏ cấp 2?</summary><div>
+Khi hàm cần thay đổi chính con trỏ của caller (cấp phát và trả buffer, chèn đầu danh sách liên kết, trả handle qua tham số). Vì C truyền theo giá trị nên phải truyền địa chỉ của con trỏ. Ngoài ra <code>argv</code> và mảng chuỗi cũng là <code>char **</code>.
+</div></details>
+
+<details class="qa"><summary><span class="tag">BUG</span>Dangling pointer là gì? Cho ví dụ và cách tránh.</summary><div>
+Con trỏ trỏ tới vùng nhớ đã hết hiệu lực: đã <code>free</code>, hoặc là biến cục bộ đã ra khỏi scope (ví dụ hàm trả <code>return buf;</code> với <code>buf</code> là mảng local). Tránh bằng gán <code>NULL</code> sau free, không trả địa chỉ biến local, quy ước rõ ai sở hữu, và dùng ASan/Valgrind để bắt.
+</div></details>
+
+<details class="qa"><summary><span class="tag">BUG</span>Memory leak, double free, use-after-free khác nhau thế nào?</summary><div>
+Leak: cấp phát nhưng mất địa chỉ, không bao giờ free. Double free: free hai lần cùng vùng (hỏng heap). Use-after-free: dùng vùng nhớ sau khi đã free. Cả ba đều giảm bằng quy ước sở hữu, gán NULL sau free, và RAII/smart pointer trong C++.
+</div></details>
+
+<details class="qa"><summary><span class="tag">ALIGN</span>Cast <code>uint8_t *</code> sang <code>uint32_t *</code> rồi đọc có vấn đề gì?</summary><div>
+Hai vấn đề: (1) <b>alignment</b> — nếu địa chỉ không chia hết cho 4, có thể HardFault/chậm trên một số core; (2) <b>strict aliasing</b> — truy cập cùng vùng nhớ qua kiểu không tương thích là UB, -O2 có thể sinh kết quả sai. Cách an toàn: <code>memcpy(&amp;v, buf, sizeof v)</code>, compiler tối ưu thành một lệnh load khi hợp lệ.
+</div></details>
+
+<details class="qa"><summary><span class="tag">C++</span>Reference khác pointer thế nào? Khi nào dùng cái nào?</summary><div>
+Reference là bí danh bắt buộc khởi tạo, không null, không đổi đối tượng. Pointer có thể null, gán lại được, có số học. Dùng reference cho tham số bắt buộc có; pointer khi có thể vắng, cần đổi đối tượng, hoặc giao tiếp với API C/phần cứng.
+</div></details>
+
+<details class="qa"><summary><span class="tag">C++</span>Phân biệt <code>unique_ptr</code>, <code>shared_ptr</code>, <code>weak_ptr</code>. Khi nào dùng?</summary><div>
+<code>unique_ptr</code>: sở hữu độc quyền, move-only, gần như không tốn thêm — là lựa chọn mặc định. <code>shared_ptr</code>: nhiều chủ qua ref count (control block + atomic), dùng khi quyền sở hữu thật sự chia sẻ. <code>weak_ptr</code>: quan sát không sở hữu, phá vòng tham chiếu của shared_ptr, dùng <code>lock()</code> để lấy shared_ptr tạm.
+</div></details>
+
+<details class="qa"><summary><span class="tag">C++</span>Vì sao hai <code>shared_ptr</code> trỏ vào nhau gây leak? Sửa thế nào?</summary><div>
+Mỗi đối tượng giữ một ref cho đối tượng kia nên count không bao giờ về 0, destructor không chạy. Đổi một chiều (thường là chiều "con trỏ ngược về cha") sang <code>weak_ptr</code>.
+</div></details>
+
+<details class="qa"><summary><span class="tag">LINUX</span>Vì sao driver Linux dùng nhiều con trỏ hàm?</summary><div>
+Để đạt tính đa hình trong C: framework (V4L2, VFS) định nghĩa struct ops (<code>file_operations</code>, <code>v4l2_ioctl_ops</code>, <code>vb2_ops</code>), mỗi driver điền con trỏ tới hàm của mình; core gọi gián tiếp mà không cần biết driver cụ thể. Nhờ đó thêm driver mới không phải sửa core.
+</div></details>
+</section>
+</div>
+</body>
+</html>

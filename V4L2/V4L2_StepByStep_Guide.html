@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RPi3-SmartCam (OV5647) — Yocto &amp; V4L2 Step-by-Step Master Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #eaf0f8;
+      --bg-hover: #dde7f5;
+      --fg: #0f172a;
+      --fg-sec: #334155;
+      --fg-muted: #64748b;
+      --border: #d8e2ef;
+      --border-strong: #bfd0e6;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-soft: #e0f2fe;
+      --teal: #0d9488;
+      --teal-soft: #ccfbf1;
+      --indigo: #4f46e5;
+      --indigo-soft: #e0e7ff;
+      --success: #059669;
+      --success-soft: #d1fae5;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --code-bg: #0c1524;
+      --code-hdr: #152238;
+      --code-fg: #e2e8f0;
+      --sidebar-w: 310px;
+      --hdr-h: 64px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --base-size: 15.5px;
+      --shadow: 0 6px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b111d;
+      --bg-card: #121b2b;
+      --bg-subtle: #19253a;
+      --bg-hover: #21324d;
+      --fg: #e5edf8;
+      --fg-sec: #cbd5e1;
+      --fg-muted: #94a3b8;
+      --border: #23324a;
+      --border-strong: #324769;
+      --primary: #38bdf8;
+      --primary-dark: #7dd3fc;
+      --primary-soft: rgba(56, 189, 248, 0.14);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.14);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.15);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.15);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --code-bg: #070d17;
+      --code-hdr: #0e1829;
+      --code-fg: #e2e8f0;
+      --shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: var(--base-size);
+      line-height: 1.75;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--hdr-h);
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.6px;
+      padding: 6px 11px;
+      border-radius: 8px;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 16.5px;
+      color: var(--fg);
+    }
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--fg-muted);
+      margin-left: 6px;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-tool {
+      background: var(--bg-subtle);
+      color: var(--fg-sec);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-tool:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    /* Main Grid Layout */
+    .layout {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 28px;
+      padding: 24px;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      position: sticky;
+      top: calc(var(--hdr-h) + 20px);
+      align-self: start;
+      max-height: calc(100vh - var(--hdr-h) - 40px);
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 14px;
+      box-shadow: var(--shadow);
+    }
+    .nav-group-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      margin: 14px 8px 8px;
+    }
+    .nav-group-title:first-child { margin-top: 2px; }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--fg-sec);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin: 2px 0;
+      border-left: 3px solid transparent;
+      transition: all 0.15s;
+    }
+    .nav-link:hover {
+      background: var(--bg-subtle);
+      color: var(--fg);
+    }
+    .nav-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-left-color: var(--primary);
+      font-weight: 700;
+    }
+    .nav-link.sub {
+      padding-left: 22px;
+      font-size: 12.8px;
+    }
+    .nav-link.locked {
+      opacity: 0.58;
+      cursor: default;
+    }
+    .pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .pill-active { background: var(--primary-soft); color: var(--primary); }
+    .pill-done { background: var(--success-soft); color: var(--success); }
+    .pill-lock { background: var(--bg-subtle); color: var(--fg-muted); }
+
+    /* Content Area */
+    .content {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 30px 34px;
+      box-shadow: var(--shadow);
+    }
+    .stage-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    h1 {
+      font-size: 27px;
+      line-height: 1.32;
+      margin: 14px 0 12px;
+      letter-spacing: -0.4px;
+    }
+    h2 {
+      font-size: 21.5px;
+      line-height: 1.35;
+      margin: 0 0 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h3 {
+      font-size: 17.5px;
+      margin: 26px 0 10px;
+      color: var(--fg);
+    }
+    p { margin: 12px 0; color: var(--fg-sec); }
+    ul, ol { margin: 12px 0; padding-left: 24px; color: var(--fg-sec); }
+    li { margin: 7px 0; }
+    strong { color: var(--fg); font-weight: 650; }
+
+    /* Inline code */
+    p code, li code, td code, h3 code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--bg-subtle);
+      color: var(--primary-dark);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+    html[data-theme="dark"] p code,
+    html[data-theme="dark"] li code,
+    html[data-theme="dark"] td code {
+      color: var(--primary);
+    }
+
+    /* Hardware Spec Grid */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 18px 0 8px;
+    }
+    .spec-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px 16px;
+    }
+    .spec-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--fg-muted);
+    }
+    .spec-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--fg);
+      margin-top: 4px;
+    }
+    .spec-desc {
+      font-size: 12.5px;
+      color: var(--fg-sec);
+      margin-top: 3px;
+    }
+
+    /* Callout / Theory Boxes */
+    .callout {
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin: 20px 0;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+    }
+    .callout-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--fg);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .callout p, .callout li { color: var(--fg-sec); font-size: 14.5px; margin: 6px 0; }
+    .callout.theory { border-left-color: var(--indigo); background: var(--indigo-soft); }
+    .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+    .callout.danger { border-left-color: var(--danger); background: var(--danger-soft); }
+    .callout.success { border-left-color: var(--success); background: var(--success-soft); }
+
+    /* SVG Diagram Container */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 18px;
+      margin: 22px 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+    html[data-theme="dark"] .diagram-box {
+      background: #f1f5f9;
+      border-color: #334155;
+    }
+    .diagram-box svg, .diagram-box img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .diagram-caption {
+      font-size: 12.8px;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    /* Code Blocks with Header & Copy Button */
+    .code-wrap {
+      margin: 16px 0 22px;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1px solid #24364e;
+      background: var(--code-bg);
+    }
+    .code-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      background: var(--code-hdr);
+      border-bottom: 1px solid #24364e;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .btn-copy {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-copy:hover { background: rgba(255, 255, 255, 0.18); }
+    pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13.2px;
+      line-height: 1.7;
+      color: var(--code-fg);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 18px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-subtle);
+      color: var(--fg);
+      font-weight: 700;
+      font-size: 13px;
+    }
+    tr:hover td { background: rgba(2, 132, 199, 0.03); }
+
+    /* Interactive Checklist */
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 16px 0;
+    }
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: var(--bg-subtle);
+      transition: all 0.15s;
+    }
+    .checklist li.checked {
+      background: var(--success-soft);
+      border-color: var(--success);
+    }
+    .checklist input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--success);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .checklist label {
+      cursor: pointer;
+      flex: 1;
+      font-size: 14.5px;
+      color: var(--fg);
+    }
+
+    /* Upcoming Roadmap Grid */
+    .upcoming-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .upcoming-item {
+      border: 1px dashed var(--border-strong);
+      border-radius: 11px;
+      padding: 14px 16px;
+      background: var(--bg-subtle);
+      opacity: 0.85;
+    }
+    .upcoming-item strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .upcoming-item span { font-size: 13px; color: var(--fg-muted); }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; padding: 14px; }
+      .sidebar { position: static; max-height: none; }
+      .card { padding: 20px 18px; }
+      .brand-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">YOCTO · V4L2</span>
+      <div>
+        <span class="brand-title">RPi3-SmartCam Master Guide</span>
+        <span class="brand-sub">— Raspberry Pi 3B+ &amp; Camera V1.3 (OV5647) · Từ Driver lên Application</span>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn-tool" onclick="changeFont(-1)" title="Giảm cỡ chữ">A-</button>
+      <button class="btn-tool" onclick="changeFont(1)" title="Tăng cỡ chữ">A+</button>
+      <button class="btn-tool" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN LAYOUT ==================== -->
+  <div class="layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="nav-group-title">Tổng Quan Kiến Trúc</div>
+      <a class="nav-link" href="#hw-specs"><span>0. Phần cứng &amp; Kiến trúc 4 Tầng</span></a>
+      <a class="nav-link sub" href="#hw-devnodes"><span>↳ Giải phẫu /dev/video0..16</span></a>
+
+      <div class="nav-group-title">Tiến Độ Từng Công Đoạn</div>
+      <a class="nav-link" href="#stage0">
+        <span>CĐ 0 · Yocto BSP &amp; Boot RAM</span>
+        <span class="pill pill-done">✓ Đã xong</span>
+      </a>
+      <a class="nav-link sub" href="#s0-theory-yocto"><span>↳ Lý thuyết 1: Kiến trúc Layer &amp; Cache</span></a>
+      <a class="nav-link sub" href="#s0-theory-cma"><span>↳ Lý thuyết 2: Chia 1GB RAM &amp; CMA</span></a>
+      <a class="nav-link sub" href="#s0-steps"><span>↳ Thực hành A–Z (Việc 0.1 → 0.4)</span></a>
+      <a class="nav-link sub" href="#s0-cable"><span>↳ Đấu nối vật lý Cáp CSI 15-pin</span></a>
+      <a class="nav-link sub" href="#s0-gate"><span>↳ Cổng Kiểm Thử 0 (Test Gate 0)</span></a>
+
+      <a class="nav-link" href="#stage1" style="margin-top:8px;">
+        <span>CĐ 1 · Device Tree &amp; Bus I2C 0x36</span>
+        <span class="pill pill-done">✓ Đã xong</span>
+      </a>
+      <a class="nav-link sub" href="#s1-finding"><span>↳ Phát hiện thực tế từ file .wic</span></a>
+      <a class="nav-link sub" href="#s1-theory-dtbo"><span>↳ Lý thuyết 1: Cơ chế trộn .dtb + .dtbo</span></a>
+      <a class="nav-link sub" href="#s1-theory-i2cmux"><span>↳ Lý thuyết 2: Pinmux I2C0 → i2c-10</span></a>
+      <a class="nav-link sub" href="#s1-fragments"><span>↳ Giải phẫu 5 Fragment ov5647.dtbo</span></a>
+      <a class="nav-link sub" href="#s1-steps"><span>↳ Thực hành A–Z (Việc 1.1 → 1.3)</span></a>
+      <a class="nav-link sub" href="#s1-gate"><span>↳ Cổng Kiểm Thử 1 (Test Gate 1)</span></a>
+
+      <a class="nav-link active" href="#stage2" style="margin-top:8px;">
+        <span>CĐ 2 · Kernel Kconfig &amp; Media Graph</span>
+        <span class="pill pill-active">Đang làm</span>
+      </a>
+      <a class="nav-link sub" href="#s2-theory-autoload"><span>↳ Lý thuyết 1: Giải mã lỗi modprobe i2c-dev</span></a>
+      <a class="nav-link sub" href="#s2-theory-mc"><span>↳ Lý thuyết 2: Media Graph &amp; device_caps</span></a>
+      <a class="nav-link sub" href="#s2-code-walk"><span>↳ Giải phẫu code C 01_v4l2_inspector.c</span></a>
+      <a class="nav-link sub" href="#s2-steps"><span>↳ Thực hành A–Z (Việc 2.1 → 2.3)</span></a>
+      <a class="nav-link sub" href="#s2-gate"><span>↳ Cổng Kiểm Thử 2 (Test Gate 2)</span></a>
+
+      <div class="nav-group-title">Các Bước Tiếp Theo (Mở Dần)</div>
+      <a class="nav-link locked" href="#upcoming">
+        <span>CĐ 3 · Bring-up CLI Smoke Test</span>
+        <span class="pill pill-lock">Chờ Gate 2</span>
+      </a>
+      <a class="nav-link locked" href="#upcoming">
+        <span>CĐ 4 · Code C Thuần Direct V4L2</span>
+        <span class="pill pill-lock">Khóa</span>
+      </a>
+      <a class="nav-link locked" href="#upcoming">
+        <span>CĐ 5 · Code C++ libcamera &amp; IPA 3A</span>
+        <span class="pill pill-lock">Khóa</span>
+      </a>
+      <a class="nav-link locked" href="#upcoming">
+        <span>CĐ 6 · Zero-Copy HW H.264 Stream</span>
+        <span class="pill pill-lock">Khóa</span>
+      </a>
+      <a class="nav-link locked" href="#upcoming">
+        <span>CĐ 7 · SmartCam App &amp; Recipe .bb</span>
+        <span class="pill pill-lock">Khóa</span>
+      </a>
+    </aside>
+
+    <!-- RIGHT CONTENT -->
+    <main class="content">
+
+      <!-- ==================== SECTION 0: HARDWARE & ARCHITECTURE ==================== -->
+      <section class="card" id="hw-specs">
+        <span class="stage-eyebrow">HỒ SƠ PHẦN CỨNG MỤC TIÊU · ĐÃ KHÓA CẤU HÌNH</span>
+        <h1>Hệ Thống Camera Nhúng Trên Raspberry Pi 3B+ &amp; Cảm Biến OV5647 (Rev 1.3)</h1>
+        <p>
+          Tài liệu này là <strong>Sổ tay Thực hành &amp; Lý thuyết Kiến trúc (Living Engineering Guide)</strong> được cập nhật cuốn chiếu theo từng công đoạn. Nguyên tắc cốt lõi của kỹ sư BSP / Embedded Linux: đi tuần tự <strong>từ tầng thấp nhất (Bootloader → Device Tree → Kernel Driver) lên dần tầng User-space Application</strong>; mỗi công đoạn đều phải vượt qua <strong>Cổng Kiểm Thử (Test Gate)</strong> thực tế trên bo mạch mới mở khóa công đoạn kế tiếp.
+        </p>
+
+        <div class="spec-grid">
+          <div class="spec-item">
+            <div class="spec-label">Bo mạch SoC &amp; RAM</div>
+            <div class="spec-val">Raspberry Pi 3B+ (64-bit)</div>
+            <div class="spec-desc">Broadcom <code>BCM2837B0</code> (4× Cortex-A53 @ 1.4GHz) · <strong>1GB LPDDR2</strong> · Wi-Fi <code>BCM43455</code></div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">Cảm biến Camera Vật lý</div>
+            <div class="spec-val">RPi Camera V1.3 — OV5647</div>
+            <div class="spec-desc">OmniVision 5MP (<code>2592×1944</code>) · MIPI CSI-2 (<strong>2 lanes</strong>) · Không có EEPROM định danh</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">Giao tiếp Điều khiển &amp; Ảnh</div>
+            <div class="spec-val">I2C <code>0x36</code> · Bayer <code>GBRG</code></div>
+            <div class="spec-desc">Bus <code>/dev/i2c-10</code> (Pinmux CSI) · Xuất ảnh thô 10-bit <code>SGBRG10_1X10</code></div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">Nền tảng Yocto BSP</div>
+            <div class="spec-val">Yocto 5.0 LTS (<code>scarthgap</code>)</div>
+            <div class="spec-desc">Custom Layer <code>meta-rpi3-smartcam</code> · Image riêng: <code>bitbake v4l2-image</code></div>
+          </div>
+        </div>
+
+        <h3>Bản Đồ Kiến Trúc 4 Tầng Từ Phần Cứng OV5647 Lên Ứng Dụng</h3>
+        <div class="diagram-box">
+          <img src="./docs/rpi3_camera_architecture.svg" alt="Sơ đồ Kiến trúc 4 tầng V4L2 trên Raspberry Pi 3B+" />
+          <div class="diagram-caption">Hình 0.1 — Sơ đồ 4 tầng phần mềm &amp; phần cứng trên Raspberry Pi 3B+: Tầng vật lý OV5647 → Kernel V4L2/Media Controller → Device Nodes → User-space (Direct V4L2 C &amp; libcamera C++)</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tầng hệ thống</th>
+                <th>Thành phần cụ thể với Camera V1.3 (<code>OV5647</code>)</th>
+                <th>Chức năng kỹ thuật &amp; Chế độ hoạt động</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Phần cứng &amp; Bus</strong></td>
+                <td>Cảm biến <code>OV5647</code> + Cáp dẹt CSI 15-pin</td>
+                <td>Nhận cấu hình thanh ghi (phơi sáng, analog gain, bật/tắt stream) qua <strong>I2C địa chỉ <code>0x36</code></strong>; bơm luồng dữ liệu điểm ảnh thô 10-bit thứ tự <strong><code>GBRG</code></strong> qua 2 cặp dây vi sai cao tốc <strong>MIPI CSI-2</strong> (`2592×1944@15fps`, `1920×1080@30fps`, `1296×972@46fps`).</td>
+              </tr>
+              <tr>
+                <td><strong>2. Kernel CSI Receiver</strong></td>
+                <td><code>bcm2835-unicam</code> (<code>/dev/video0</code>, <code>/dev/media0</code>) + Subdev <code>ov5647.ko</code></td>
+                <td>Khối ngoại vi CSI-2 bên trong SoC BCM2837: thu gói tin MIPI và dùng <strong>DMA ghi thẳng khung ảnh Raw Bayer vào vùng nhớ vật lý liên tục <code>CMA DRAM</code></strong> mà không tốn CPU.</td>
+              </tr>
+              <tr>
+                <td><strong>3. Kernel ISP &amp; Codec M2M</strong></td>
+                <td><code>bcm2835-isp</code> (<code>/dev/video13..16</code>) &amp; <code>bcm2835-codec</code> (<code>/dev/video11</code>)</td>
+                <td>Thiết bị <strong>Memory-to-Memory (M2M)</strong>: đọc buffer <code>dma-buf</code> Raw Bayer từ CMA, nội suy màu (Demosaic), khử nhiễu, xuất đồng thời 2 luồng (<code>720p NV12</code> + <code>320×240 YUV420</code>) kèm thống kê sáng <code>Stats</code>, rồi nén cứng ra H.264 ở <code>/dev/video11</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>4. User-Space (EL0)</strong></td>
+                <td>Code C V4L2 thuần + <code>libcamera</code> (<code>vc4</code> IPA <code>ov5647.json</code>) + GStreamer</td>
+                <td>Ở Công đoạn 4 ta gọi thẳng <code>open/ioctl/mmap/expbuf/poll</code> vào <code>/dev/video0</code>; ở Công đoạn 5–7 ta điều khiển <code>libcamera</code> chạy vòng lặp <strong>3A (Auto-Exposure / Auto-White-Balance)</strong> nạp hồ sơ màu <code>ov5647.json</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="diagram-box">
+          <img src="./docs/project_roadmap.svg" alt="Lộ trình 8 Công đoạn & Test Gates" />
+          <div class="diagram-caption">Hình 0.2 — Lộ trình 8 Công đoạn tuần tự kèm 8 Cổng Kiểm Thử (Test Gate 0 → Test Gate 7)</div>
+        </div>
+
+        <!-- DEEP-DIVE THEORY NOTE: /dev/videoN NAMING, ENCODE VS DECODE, DYNAMIC VS FIXED -->
+        <h3 id="hw-devnodes">🧠 Lý Thuyết Giải Phẫu <code>/dev/video*</code>: Tại Sao Lại Là <code>video0</code>, <code>video11</code>, <code>video13..16</code>? Lúc Nào Cũng Cố Định Hay Có Thể Nhảy Số?</h3>
+        <p>
+          Một hiểu lầm cực kỳ phổ biến khi mới học V4L2 là tưởng <code>/dev/video*</code> chỉ đại diện cho "chiếc Camera" và con số <code>0, 11, 13...</code> là bất biến. Thực tế trong Linux Kernel (<code>drivers/media/v4l2-core/v4l2-dev.c</code>), <strong><code>/dev/videoN</code> chỉ là một cổng giao tiếp luồng bộ đệm (Buffer Queue Endpoint)</strong> — có thể là cổng thu cảm biến, cổng bộ xử lý ảnh ISP, hoặc cổng chip nén/giải nén H.264!
+        </p>
+
+        <div class="diagram-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 345" width="940" height="345" font-family="Inter, Segoe UI, sans-serif">
+            <rect x="0" y="0" width="940" height="345" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+
+            <!-- Header title -->
+            <text x="24" y="30" font-size="12" font-weight="800" fill="#334155" letter-spacing="0.7">CƠ CHẾ CẤP SỐ TRONG KERNEL: video_register_device(vdev, VFL_TYPE_VIDEO, nr)</text>
+
+            <!-- Group 1: Dynamic nr = -1 (bcm2835-unicam) -->
+            <rect x="22" y="46" width="280" height="212" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+            <rect x="34" y="58" width="256" height="24" rx="5" fill="#0284c7"/>
+            <text x="44" y="74" font-size="11" font-weight="800" fill="#ffffff">NHÓM 1: CẤP SỐ ĐỘNG (nr = -1)</text>
+            <text x="36" y="101" font-size="12" font-weight="700" fill="#0c4a6e">Driver: bcm2835-unicam (CSI-2)</text>
+            <text x="36" y="118" font-size="11" fill="#334155">Ai probe trước lấy số nhỏ nhất còn trống!</text>
+
+            <rect x="36" y="130" width="252" height="50" rx="7" fill="#ffffff" stroke="#38bdf8" stroke-width="1.4"/>
+            <text x="48" y="150" font-size="12.5" font-weight="800" fill="#0369a1">/dev/video0 — unicam-image</text>
+            <text x="48" y="168" font-size="11" fill="#475569">CHỈ THU ẢNH THÔ (Raw Bayer 10-bit GBRG)</text>
+
+            <rect x="36" y="190" width="252" height="54" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+            <text x="48" y="210" font-size="12" font-weight="700" fill="#334155">/dev/video1 — unicam-embedded</text>
+            <text x="48" y="228" font-size="10.8" fill="#64748b">Dòng metadata nhúng từ thanh ghi Sensor</text>
+
+            <!-- Group 2: Fixed Base nr = 10..12 (bcm2835-codec) -->
+            <rect x="322" y="46" width="294" height="212" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6"/>
+            <rect x="334" y="58" width="270" height="24" rx="5" fill="#4f46e5"/>
+            <text x="344" y="74" font-size="11" font-weight="800" fill="#ffffff">NHÓM 2: XIN SỐ CỐ ĐỊNH (nr = 10, 11, 12)</text>
+            <text x="336" y="101" font-size="12" font-weight="700" fill="#312e81">Driver: bcm2835-codec (VPU M2M)</text>
+            <text x="336" y="118" font-size="11" fill="#334155">Đặt từ 10 để không cướp mất video0!</text>
+
+            <rect x="336" y="130" width="266" height="36" rx="6" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.2"/>
+            <text x="348" y="153" font-size="11.5" font-weight="700" fill="#475569">/dev/video10: DECODE (Giải nén H.264 → YUV)</text>
+
+            <rect x="336" y="173" width="266" height="42" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+            <text x="348" y="191" font-size="12" font-weight="800" fill="#92400e">/dev/video11: ENCODE (NÉN YUV → H.264)</text>
+            <text x="348" y="207" font-size="10.6" fill="#b45309">★ Node chúng ta dùng để nén cứng H.264!</text>
+
+            <rect x="336" y="221" width="266" height="28" rx="6" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.2"/>
+            <text x="348" y="239" font-size="11" font-weight="600" fill="#475569">/dev/video12: Codec ISP M2M phụ</text>
+
+            <!-- Group 3: Fixed Base nr = 13..16 (bcm2835-isp) -->
+            <rect x="636" y="46" width="282" height="212" rx="10" fill="#ecfdf5" stroke="#0d9488" stroke-width="1.6"/>
+            <rect x="648" y="58" width="258" height="24" rx="5" fill="#0d9488"/>
+            <text x="658" y="74" font-size="11" font-weight="800" fill="#ffffff">NHÓM 3: XIN SỐ CỐ ĐỊNH (nr = 13..16)</text>
+            <text x="650" y="101" font-size="12" font-weight="700" fill="#134e4a">Driver: bcm2835-isp (Xử lý màu M2M)</text>
+            <text x="650" y="118" font-size="11" fill="#334155">1 đầu vào Raw DRAM → 3 đầu ra đồng thời:</text>
+
+            <rect x="650" y="128" width="254" height="27" rx="5" fill="#ffffff" stroke="#5eead4" stroke-width="1.2"/>
+            <text x="660" y="146" font-size="11" font-weight="700" fill="#0f766e">/dev/video13: Ngõ VÀO ISP (Nhận Raw Bayer)</text>
+
+            <rect x="650" y="160" width="254" height="27" rx="5" fill="#ffffff" stroke="#5eead4" stroke-width="1.2"/>
+            <text x="660" y="178" font-size="11" font-weight="700" fill="#0f766e">/dev/video14: Ngõ RA 1 — Hi-Res (720p NV12)</text>
+
+            <rect x="650" y="192" width="254" height="27" rx="5" fill="#ffffff" stroke="#5eead4" stroke-width="1.2"/>
+            <text x="660" y="210" font-size="11" font-weight="700" fill="#0f766e">/dev/video15: Ngõ RA 2 — Lo-Res (320×240)</text>
+
+            <rect x="650" y="224" width="254" height="27" rx="5" fill="#ffffff" stroke="#5eead4" stroke-width="1.2"/>
+            <text x="660" y="242" font-size="11" font-weight="700" fill="#0f766e">/dev/video16: Ngõ RA 3 — Thống kê sáng 3A</text>
+
+            <!-- Bottom Golden Rule Banner -->
+            <rect x="22" y="272" width="896" height="56" rx="8" fill="#1e293b"/>
+            <text x="38" y="294" font-size="12" font-weight="800" fill="#38bdf8">💡 QUY TẮC VÀNG TRONG CODE THỰC TẾ (SẼ CODE Ở BÀI 01_v4l2_inspector.c):</text>
+            <text x="38" y="314" font-size="11.3" fill="#e2e8f0">Nếu cắm thêm USB Webcam lúc boot, USB có thể chiếm mất `/dev/video0` và đẩy `unicam` sang `/dev/video2`! Vì vậy code C chuẩn không bao giờ tin mù quáng vào con số, mà luôn gọi `ioctl(VIDIOC_QUERYCAP)` đọc `cap.driver` &amp; `cap.card` để tự nhận diện đúng thiết bị.</text>
+          </svg>
+          <div class="diagram-caption">Hình 0.2b — Bản đồ phân loại các node `/dev/video*` trên Raspberry Pi 3B+: Sự khác biệt giữa Cấp số động (`unicam`), Encode vs Decode (`bcm2835-codec`) và ISP M2M</div>
+        </div>
+
+        <div class="callout theory">
+          <div class="callout-title">🔍 Tóm Tắt 3 Điểm Phân Biệt Cực Quan Trọng</div>
+          <ul>
+            <li><strong><code>/dev/video0</code> (<code>bcm2835-unicam</code>) KHÔNG xử lý màu mà chỉ HÚT RAW:</strong> Bản thân cổng CSI <code>unicam</code> chỉ là cầu nối DMA chép nguyên xi mảng điểm ảnh thô Raw Bayer 10-bit (<code>GBRG</code> của <code>OV5647</code>) từ cáp dẹt vào vùng nhớ <code>CMA DRAM</code>. Và số <code>0</code> này là <strong>cấp phát động (<code>nr = -1</code>)</strong> — chỉ bằng <code>0</code> khi không có USB Camera nào tranh chỗ lúc khởi động.</li>
+            <li><strong>Phân biệt rõ <code>/dev/video10</code> (DECODE) và <code>/dev/video11</code> (ENCODE):</strong> Để nén ảnh sang chuẩn H.264 ta dùng bộ <strong>ENCODE tại <code>/dev/video11</code></strong> (<code>bcm2835-codec-encode</code>). Còn <code>/dev/video10</code> (<code>bcm2835-codec-decode</code>) làm chiều ngược lại: giải nén file H.264 ra ảnh thô để phát lên màn hình.</li>
+            <li><strong>Tại sao lại vọt từ số <code>1</code> lên thẳng số <code>10</code>, <code>11</code>, <code>13..16</code>?</strong> Vì các driver nội bộ của Broadcom (<code>bcm2835-codec</code> và <code>bcm2835-isp</code>) chủ động truyền tham số <strong>xin số cố định từ <code>10</code> trở đi</strong> trong mã nguồn driver Kernel (để nhường dải số <code>0..9</code> cho các Camera vật lý cắm ngoài). Trên mọi board Raspberry Pi 3/4 dùng nhánh Kernel 6.x hiện tại, dải <code>10..16</code> luôn giữ đúng quy ước này (nhưng trên SoC hãng khác như NXP i.MX8 hay Rockchip RK3588 thì số thứ tự sẽ hoàn toàn khác!).</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 0: YOCTO & BOOT CONFIG ==================== -->
+      <section class="card" id="stage0">
+        <span class="stage-eyebrow" style="background:var(--success-soft);color:var(--success);">✓ CÔNG ĐOẠN 0 · ĐÃ NGHIỆM THU PASS GATE 0</span>
+        <h2 style="margin-top:14px;">Công Đoạn 0: Dựng Yocto Project (<code>scarthgap</code>), Custom Layer &amp; Quy Hoạch Bộ Nhớ Boot</h2>
+        <p>
+          <strong>Mục tiêu Công đoạn 0:</strong> Tạo một dự án Yocto <code>scarthgap</code> sạch sẽ tại <code>/home/lamnt/yocto-v4l2</code>, đóng gói riêng cấu hình Image vào layer <code>meta-rpi3-smartcam</code> để build bằng lệnh <code>bitbake v4l2-image</code> (tận dụng 100% kho <code>downloads</code> và <code>sstate-cache</code> đã có), đồng thời thiết lập chuẩn xác vùng nhớ <strong>CMA 256MB</strong> và <strong>Overlay <code>ov5647</code></strong> ngay từ tầng Bootloader.
+        </p>
+
+        <!-- THEORY 1: YOCTO ARCHITECTURE & VARIABLE SCOPE -->
+        <h3 id="s0-theory-yocto">🧠 Lý Thuyết Cấu Trúc 1: Cách Yocto Tái Sử Dụng Cache &amp; Quy Tắc Phạm Vi Biến (Variable Scope)</h3>
+        <p>
+          Khi làm việc với Yocto chuyên nghiệp, bạn cần nắm vững 2 cơ chế kiến trúc cốt lõi dưới đây để tránh phải tải/biên dịch lại từ đầu và không đặt nhầm biến cấu hình:
+        </p>
+
+        <!-- INLINE SVG 1: YOCTO LAYER, SHARED CACHE & VARIABLE SCOPE -->
+        <div class="diagram-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 395" width="940" height="395" font-family="Inter, Segoe UI, sans-serif">
+            <defs>
+              <marker id="aBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+              </marker>
+              <marker id="aTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488"/>
+              </marker>
+              <marker id="aAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+              </marker>
+            </defs>
+
+            <rect x="0" y="0" width="940" height="395" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+
+            <!-- Left Box: Existing Shared Cache (/home/lamnt/yocto) -->
+            <rect x="20" y="20" width="270" height="205" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="6,4"/>
+            <text x="34" y="43" font-size="11.5" font-weight="800" fill="#b45309">KHO DÙNG CHUNG ĐÃ CÓ SẴN</text>
+            <text x="34" y="60" font-size="11" fill="#78350f">/home/lamnt/yocto/ (Không sửa đổi)</text>
+
+            <rect x="34" y="74" width="242" height="58" rx="8" fill="#ffffff" stroke="#fbbf24" stroke-width="1.4"/>
+            <text x="46" y="96" font-size="12.5" font-weight="700" fill="#0f172a">DL_DIR (downloads/)</text>
+            <text x="46" y="115" font-size="11" fill="#475569">Tarballs &amp; Git bare clones (~20GB)</text>
+
+            <rect x="34" y="146" width="242" height="62" rx="8" fill="#ffffff" stroke="#fbbf24" stroke-width="1.4"/>
+            <text x="46" y="168" font-size="12.5" font-weight="700" fill="#0f172a">SSTATE_DIR (sstate-cache/)</text>
+            <text x="46" y="187" font-size="11" fill="#475569">Gói *-native &amp; prebuilt binaries</text>
+
+            <!-- Center/Right Box: New Project (/home/lamnt/yocto-v4l2) -->
+            <rect x="330" y="20" width="590" height="355" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+            <text x="348" y="43" font-size="11.5" font-weight="800" fill="#0369a1">PROJECT MỚI ĐỘC LẬP: /home/lamnt/yocto-v4l2/ (Nhánh scarthgap)</text>
+
+            <!-- Upstream Layers -->
+            <rect x="348" y="58" width="265" height="98" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+            <text x="362" y="80" font-size="12.5" font-weight="700" fill="#0f172a">Upstream Layers (Chỉ đọc - Clean)</text>
+            <text x="362" y="100" font-size="11.2" fill="#334155">• poky (core, yocto, yocto-bsp)</text>
+            <text x="362" y="118" font-size="11.2" fill="#334155">• meta-openembedded (oe, multimedia...)</text>
+            <text x="362" y="136" font-size="11.2" fill="#334155">• meta-raspberrypi (BSP RPi 3B+)</text>
+
+            <!-- Custom Layer -->
+            <rect x="633" y="58" width="270" height="98" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <text x="647" y="80" font-size="12.5" font-weight="700" fill="#065f46">meta-rpi3-smartcam (Priority 10)</text>
+            <text x="647" y="100" font-size="11.2" fill="#064e3b">• conf/layer.conf (Quét 2 cấp recipes-*/*)</text>
+            <text x="647" y="118" font-size="11.2" fill="#064e3b">• recipes-core/images/v4l2-image.bb</text>
+            <text x="647" y="136" font-size="11.2" fill="#047857">  (Cục bộ: chỉ chọn gói đưa vào RootFS)</text>
+
+            <!-- Global Build Config -->
+            <rect x="348" y="176" width="555" height="86" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+            <text x="362" y="198" font-size="12.5" font-weight="700" fill="#0369a1">build/conf/local.conf — PHẠM VI TOÀN CỤC (GLOBAL METADATA)</text>
+            <text x="362" y="218" font-size="11.3" fill="#334155">Mọi recipe đều đọc được biến ở đây: MACHINE="raspberrypi3-64", VC4DTBO="vc4-kms-v3d,cma-256",</text>
+            <text x="362" y="236" font-size="11.3" fill="#334155">GPU_MEM="128", dtoverlay=ov5647 → Recipe `rpi-config` &amp; `linux-raspberrypi` đọc để tạo phân vùng Boot!</text>
+
+            <!-- Output Artifacts -->
+            <rect x="348" y="284" width="555" height="74" rx="8" fill="#0f172a"/>
+            <text x="364" y="308" font-size="12.5" font-weight="700" fill="#38bdf8">Kết quả đầu ra khi gõ: bitbake v4l2-image</text>
+            <text x="364" y="328" font-size="11.3" fill="#e2e8f0">1. Phân vùng FAT32 (/boot): start.elf + config.txt (cma-256, ov5647) + bcm2710-rpi-3-b-plus.dtb + overlays/ov5647.dtbo</text>
+            <text x="364" y="346" font-size="11.3" fill="#a7f3d0">2. Phân vùng EXT4 (/): Kernel 6.6 aarch64 + Drivers V4L2 + v4l-utils + media-ctl + libcamera + GStreamer</text>
+
+            <!-- Arrows from Shared Cache to Build -->
+            <path d="M 276 103 L 310 103 L 310 205 L 346 205" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#aAmber)"/>
+            <path d="M 276 177 L 302 177 L 302 225 L 346 225" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#aAmber)"/>
+            <line x1="625" y1="262" x2="625" y2="282" stroke="#0284c7" stroke-width="1.8" marker-end="url(#aBlue)"/>
+
+            <!-- Scope Warning Box bottom-left -->
+            <rect x="20" y="242" width="290" height="133" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="1.4"/>
+            <text x="34" y="264" font-size="12" font-weight="800" fill="#b91c1c">⚠️ BẪY PHẠM VI BIẾN TRONG YOCTO</text>
+            <text x="34" y="285" font-size="11.2" fill="#7f1d1d">Biến viết trong `v4l2-image.bb` chỉ sống</text>
+            <text x="34" y="302" font-size="11.2" fill="#7f1d1d">bên trong recipe đó! Nếu bạn đặt</text>
+            <text x="34" y="319" font-size="11.2" fill="#7f1d1d">`GPU_MEM` hay `VC4DTBO` vào `.bb`,</text>
+            <text x="34" y="336" font-size="11.2" fill="#7f1d1d">recipe `rpi-config` sẽ KHÔNG thấy và</text>
+            <text x="34" y="353" font-size="11.2" fill="#7f1d1d">file `/boot/config.txt` sẽ mất cấu hình!</text>
+          </svg>
+          <div class="diagram-caption">Hình 0.3 — Kiến trúc tách Layer độc lập, tái sử dụng kho Cache cũ và quy tắc phân tách biến Toàn cục (`local.conf`) vs Cục bộ (`v4l2-image.bb`)</div>
+        </div>
+
+        <div class="callout theory">
+          <div class="callout-title">📌 3 Điểm Lý Thuyết Cần Nhớ Về Layer `meta-rpi3-smartcam`</div>
+          <ul>
+            <li><strong>Quy tắc 2 cấp thư mục của <code>BBFILES</code>:</strong> Trong <code>conf/layer.conf</code>, dòng <code>BBFILES += "${LAYERDIR}/recipes-*/*/*.bb"</code> ép buộc mọi file <code>.bb</code> phải đặt sâu đúng 2 tầng thư mục (ví dụ <code>recipes-core/images/v4l2-image.bb</code>). Đặt sai tầng, BitBake sẽ báo <code>Nothing PROVIDES 'v4l2-image'</code>.</li>
+            <li><strong>Độ ưu tiên <code>BBFILE_PRIORITY = "10"</code>:</strong> Các layer gốc (<code>poky</code>, <code>meta-raspberrypi</code>) có mức ưu tiên từ <code>5</code> đến <code>9</code>. Đặt layer của bạn ở mức <code>10</code> đảm bảo mọi file <code>.bbappend</code> vá Kernel / Device Tree ở các công đoạn sau luôn đè lên cấu hình mặc định.</li>
+            <li><strong>Tại sao kế thừa <code>core-image-base.bb</code> thay vì <code>core-image-minimal.bb</code>?</strong> Bản <code>minimal</code> lược bỏ <code>packagegroup-base-extended</code> nên thiếu <code>udev</code> rules tự nạp module <code>.ko</code> và thiếu firmware phần cứng của board. Kế thừa <code>core-image-base.bb</code> giúp Kernel vừa boot xong là tự động nạp driver V4L2/Wi-Fi ngay lập tức.</li>
+          </ul>
+        </div>
+
+        <!-- THEORY 2: 1GB RAM PARTITIONING & BOOT SEQUENCE -->
+        <h3 id="s0-theory-cma">🧠 Lý Thuyết Cấu Trúc 2: Quy Hoạch 1GB RAM Trên Pi 3B+ (Tại Sao Phải Cấp <code>CMA = 256MB</code> &amp; <code>GPU_MEM = 128MB</code>?)</h3>
+        <p>
+          Khác với nhiều SoC ARM chạy U-Boot truyền thống, trên SoC <strong>Broadcom BCM2837B0</strong> của Raspberry Pi 3B+, <strong>khối GPU VideoCore IV mới là vi xử lý thức dậy đầu tiên khi cắm nguồn</strong>! Nó đọc <code>/boot/config.txt</code> để chia cắt thanh RAM vật lý <code>1024 MB</code> trước khi đánh thức 4 nhân ARM Cortex-A53 chạy Linux Kernel:
+        </p>
+
+        <!-- INLINE SVG 2: 1GB DRAM SPLIT & BOOT FLOW -->
+        <div class="diagram-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 310" width="940" height="310" font-family="Inter, Segoe UI, sans-serif">
+            <defs>
+              <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#334155"/>
+              </marker>
+            </defs>
+            <rect x="0" y="0" width="940" height="310" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+
+            <!-- Boot Chain Top Row -->
+            <text x="26" y="30" font-size="11.5" font-weight="800" fill="#475569" letter-spacing="0.8">1. TRÌNH TỰ KHỞI ĐỘNG ĐẶC THÙ CỦA BCM2837B0 (GPU-FIRST BOOT)</text>
+
+            <rect x="26" y="44" width="175" height="54" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.4"/>
+            <text x="38" y="66" font-size="12" font-weight="700" fill="#4c1d95">1. SoC ROM &amp; bootcode.bin</text>
+            <text x="38" y="84" font-size="10.8" fill="#5b21b6">GPU thức dậy, khởi tạo SDRAM</text>
+            <line x1="201" y1="71" x2="225" y2="71" stroke="#334155" stroke-width="1.6" marker-end="url(#arrR)"/>
+
+            <rect x="228" y="44" width="225" height="54" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.4"/>
+            <text x="240" y="66" font-size="12" font-weight="700" fill="#0c4a6e">2. start.elf đọc /boot/config.txt</text>
+            <text x="240" y="84" font-size="10.8" fill="#0369a1">Cắt 128MB GPU + Trộn ov5647.dtbo vào DTB</text>
+            <line x1="453" y1="71" x2="477" y2="71" stroke="#334155" stroke-width="1.6" marker-end="url(#arrR)"/>
+
+            <rect x="480" y="44" width="215" height="54" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.4"/>
+            <text x="492" y="66" font-size="12" font-weight="700" fill="#134e4a">3. Linux Kernel 6.6 (aarch64)</text>
+            <text x="492" y="84" font-size="10.8" fill="#0f766e">Đọc node cma-256 trong DTB → Cấp 256MB CMA</text>
+            <line x1="695" y1="71" x2="719" y2="71" stroke="#334155" stroke-width="1.6" marker-end="url(#arrR)"/>
+
+            <rect x="722" y="44" width="192" height="54" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.4"/>
+            <text x="734" y="66" font-size="12" font-weight="700" fill="#14532d">4. systemd &amp; udev (RootFS)</text>
+            <text x="734" y="84" font-size="10.8" fill="#166534">Probe ov5647.ko, unicam, isp, codec</text>
+
+            <!-- 1GB RAM Bar Bottom Row -->
+            <text x="26" y="134" font-size="11.5" font-weight="800" fill="#475569" letter-spacing="0.8">2. BẢN ĐỒ PHÂN BỔ THANH RAM VẬT LÝ 1024 MB (1 GB LPDDR2) TRÊN PI 3B+</text>
+
+            <!-- Segment 1: Linux Normal RAM (640MB ~ 62.5%) -->
+            <rect x="26" y="150" width="520" height="76" rx="8" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+            <text x="44" y="177" font-size="13.5" font-weight="800" fill="#0f172a">Linux System RAM thông thường (~640 MB)</text>
+            <text x="44" y="197" font-size="11.5" fill="#334155">Chạy Kernel aarch64, systemd, SSH, GStreamer, App C/C++.</text>
+            <text x="44" y="213" font-size="11" fill="#475569">(Bộ nhớ phân mảnh qua trang ảo MMU 4KB — phần cứng DMA Camera không ghi trực tiếp được)</text>
+
+            <!-- Segment 2: CMA 256MB (25%) -->
+            <rect x="554" y="150" width="232" height="76" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+            <text x="568" y="176" font-size="13.5" font-weight="800" fill="#0f766e">CMA = 256 MB</text>
+            <text x="568" y="195" font-size="11.2" font-weight="600" fill="#115e59">vc4-kms-v3d,cma-256</text>
+            <text x="568" y="212" font-size="10.8" fill="#134e4a">Vùng vật lý LIÊN TỤC cho dma-buf</text>
+
+            <!-- Segment 3: GPU_MEM 128MB (12.5%) -->
+            <rect x="794" y="150" width="120" height="76" rx="8" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.8"/>
+            <text x="805" y="176" font-size="13" font-weight="800" fill="#3730a3">GPU: 128MB</text>
+            <text x="805" y="195" font-size="11" font-weight="600" fill="#4338ca">gpu_mem=128</text>
+            <text x="805" y="212" font-size="10.5" fill="#312e81">VPU H.264 &amp; ISP</text>
+
+            <!-- Bottom Notes -->
+            <rect x="26" y="242" width="888" height="52" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+            <text x="42" y="263" font-size="11.8" font-weight="700" fill="#166534">💡 Tại sao CMA 256MB cực kỳ thông minh trên máy chỉ có 1GB RAM?</text>
+            <text x="42" y="281" font-size="11.3" fill="#15803d">Khác với `gpu_mem` bị cắt cứng khỏi Linux, vùng `CMA 256MB` khi Camera chưa mở vẫn cho Linux mượn làm Page Cache; ngay khi gọi `VIDIOC_REQBUFS`, Kernel tự dọn trang để cấp khối địa chỉ vật lý liền mạch cho DMA Zero-Copy (`unicam` → `isp` → `codec`)!</text>
+          </svg>
+          <div class="diagram-caption">Hình 0.4 — Trình tự khởi động GPU-first và sơ đồ quy hoạch 1024MB RAM trên Raspberry Pi 3B+</div>
+        </div>
+
+        <div class="callout warn">
+          <div class="callout-title">⚠️ Tại sao Camera V1.3 (<code>OV5647</code>) phải đặt <code>camera_auto_detect=0</code> + <code>dtoverlay=ov5647</code>?</div>
+          <p>
+            Trên các module Camera/HAT đời mới thường có đường I2C định danh hoặc firmware Raspberry Pi OS tự dò. Tuy nhiên <strong>mạch Raspberry Pi Camera Rev 1.3 (<code>OV5647</code>) hoàn toàn không có chip EEPROM ID</strong>. Trên bản build Yocto tối giản, việc tắt chế độ tự dò (<code>camera_auto_detect=0</code>) và chỉ định tường minh <code>dtoverlay=ov5647</code> giúp <code>start.elf</code> <strong>luôn luôn vá (patch) chính xác file <code>overlays/ov5647.dtbo</code> vào cây Device Tree <code>bcm2710-rpi-3-b-plus.dtb</code></strong> trước khi trao quyền cho Kernel.
+          </p>
+        </div>
+
+        <!-- STEP-BY-STEP PRACTICAL EXECUTION -->
+        <h3 id="s0-steps">🛠️ Hướng Dẫn Thực Hành Cấu Hình Từ A → Z (Công Đoạn 0)</h3>
+
+        <p><strong>Việc 0.1 — Tạo thư mục dự án độc lập &amp; Clone các Layer nhánh <code>scarthgap</code>:</strong></p>
+        <p>
+          Cờ <code>--reference-if-able</code> giúp Git mượn trực tiếp các Git objects từ thư mục <code>/home/lamnt/yocto/</code> cũ trên ổ cứng của bạn (clone xong chỉ trong vài giây) mà vẫn tạo ra cây mã nguồn độc lập 100% tại <code>/home/lamnt/yocto-v4l2/</code>:
+        </p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy trên máy Linux Host)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>mkdir -p /home/lamnt/yocto-v4l2
+cd /home/lamnt/yocto-v4l2
+
+git clone -b scarthgap --reference-if-able /home/lamnt/yocto/poky https://git.yoctoproject.org/poky.git
+git clone -b scarthgap --reference-if-able /home/lamnt/yocto/meta-openembedded https://git.openembedded.org/meta-openembedded.git
+git clone -b scarthgap --reference-if-able /home/lamnt/yocto/meta-raspberrypi https://git.yoctoproject.org/meta-raspberrypi.git</pre>
+        </div>
+
+        <p><strong>Việc 0.2 — Khởi tạo môi trường Build &amp; Tạo Custom Layer <code>meta-rpi3-smartcam</code>:</strong></p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash — Đăng ký Layers vào conf/bblayers.conf</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>cd /home/lamnt/yocto-v4l2
+source poky/oe-init-build-env build
+
+bitbake-layers add-layer \
+    ../meta-openembedded/meta-oe \
+    ../meta-openembedded/meta-python \
+    ../meta-openembedded/meta-multimedia \
+    ../meta-openembedded/meta-networking \
+    ../meta-raspberrypi
+
+bitbake-layers create-layer ../meta-rpi3-smartcam
+rm -rf ../meta-rpi3-smartcam/recipes-example
+bitbake-layers add-layer ../meta-rpi3-smartcam
+
+mkdir -p /home/lamnt/yocto-v4l2/meta-rpi3-smartcam/recipes-core/images</pre>
+        </div>
+
+        <p>Cập nhật file <code>/home/lamnt/yocto-v4l2/meta-rpi3-smartcam/conf/layer.conf</code>:</p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>/home/lamnt/yocto-v4l2/meta-rpi3-smartcam/conf/layer.conf</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>BBPATH .= ":${LAYERDIR}"
+
+BBFILES += "${LAYERDIR}/recipes-*/*/*.bb \
+            ${LAYERDIR}/recipes-*/*/*.bbappend"
+
+BBFILE_COLLECTIONS += "meta-rpi3-smartcam"
+BBFILE_PATTERN_meta-rpi3-smartcam = "^${LAYERDIR}/"
+BBFILE_PRIORITY_meta-rpi3-smartcam = "10"
+
+LAYERDEPENDS_meta-rpi3-smartcam = "core raspberrypi openembedded-layer multimedia-layer"
+LAYERSERIES_COMPAT_meta-rpi3-smartcam = "scarthgap"</pre>
+        </div>
+
+        <p>Tạo file Image Recipe riêng <code>/home/lamnt/yocto-v4l2/meta-rpi3-smartcam/recipes-core/images/v4l2-image.bb</code> (để gọi build bằng <code>bitbake v4l2-image</code>):</p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>/home/lamnt/yocto-v4l2/meta-rpi3-smartcam/recipes-core/images/v4l2-image.bb</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>SUMMARY = "Custom Embedded Linux V4L2 Image for Raspberry Pi 3B+ &amp; OV5647"
+LICENSE = "MIT"
+
+# Kế thừa nền tảng chuẩn có sẵn udev autoload module &amp; firmware Wi-Fi BCM43455 của Pi 3B+
+require recipes-core/images/core-image-base.bb
+
+IMAGE_FEATURES += "ssh-server-openssh tools-debug hwcodecs"
+
+IMAGE_INSTALL:append = " \
+    kernel-modules \
+    i2c-tools \
+    dtc \
+    v4l-utils \
+    media-ctl \
+    libcamera \
+    libcamera-gst \
+    gstreamer1.0 \
+    gstreamer1.0-plugins-base \
+    gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-bad \
+"
+
+# Dự phòng thêm 512MB trống trên RootFS để chứa code test, ảnh Raw Bayer (.ppm) &amp; video (.mp4)
+IMAGE_ROOTFS_EXTRA_SPACE = "524288"</pre>
+        </div>
+
+        <p><strong>Việc 0.3 — Cấu hình Toàn cục <code>/home/lamnt/yocto-v4l2/build/conf/local.conf</code>:</strong></p>
+        <p>Mở file <code>build/conf/local.conf</code> và dán khối cấu hình sau xuống cuối file:</p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>/home/lamnt/yocto-v4l2/build/conf/local.conf (Thêm vào cuối file)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre># 1. Tái sử dụng kho mã nguồn tải về &amp; sstate-cache đã biên dịch
+DL_DIR = "/home/lamnt/yocto/downloads"
+SSTATE_DIR = "/home/lamnt/yocto/build/sstate-cache"
+
+# 2. BẮT BUỘC trên Pi 3B+ (scarthgap): Chấp nhận license của firmware Wi-Fi BCM43455 &amp; GStreamer codecs
+LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch commercial"
+
+# 3. Định nghĩa phần cứng mục tiêu 64-bit &amp; trình quản lý dịch vụ systemd
+MACHINE = "raspberrypi3-64"
+INIT_MANAGER = "systemd"
+
+# 4. Bật kiến trúc DRM/KMS hiện đại, cấp 256MB CMA (DMA Zero-Copy) &amp; 128MB GPU (HW H.264 + ISP)
+VC4GRAPHICS = "1"
+VC4DTBO = "vc4-kms-v3d,cma-256"
+GPU_MEM = "128"
+
+# 5. Bật UART Console (115200 8N1), Bus I2C và ép nạp cứng Overlay ov5647.dtbo cho Camera V1.3
+ENABLE_UART = "1"
+ENABLE_I2C = "1"
+RPI_EXTRA_CONFIG = "\ncamera_auto_detect=0\ndtoverlay=ov5647\n"
+
+# 6. Xuất ảnh thẻ nhớ định dạng nén chuẩn kèm bản đồ khối bmap (flash siêu nhanh)
+IMAGE_FSTYPES = "wic.bz2 wic.bmap"</pre>
+        </div>
+
+        <p><strong>Việc 0.4 — Kiểm tra Dry-Run, Biên dịch <code>v4l2-image</code> &amp; Flash Thẻ nhớ SD:</strong></p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash — Kiểm tra nhận diện Recipe, Build &amp; Flash</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre># 1. Xác nhận BitBake đã nhận diện v4l2-image từ meta-rpi3-smartcam
+bitbake-layers show-recipes v4l2-image
+
+# 2. Chạy Dry-Run (-n) để kiểm tra không có lỗi cú pháp và xem tỷ lệ tái sử dụng sstate-cache
+bitbake v4l2-image -n
+
+# 3. Tiến hành Build thật
+bitbake v4l2-image
+
+# 4. (Sau khi build xong) Flash ra thẻ nhớ trên Linux bằng bmaptool (thay /dev/sdX bằng thẻ nhớ thật!)
+# Hoặc copy file .wic.bz2 sang Windows dùng phần mềm "Raspberry Pi Imager" -> Operating System: Use custom
+# Đường dẫn file ảnh:
+# /home/lamnt/yocto-v4l2/build/tmp/deploy/images/raspberrypi3-64/v4l2-image-raspberrypi3-64.rootfs.wic.bz2</pre>
+        </div>
+
+        <!-- PHYSICAL RIBBON CABLE ORIENTATION DIAGRAM -->
+        <h3 id="s0-cable">🔌 Hướng Dẫn Đấu Nối Vật Lý Cáp Dẹt 15-Pin Của Camera V1.3 (<code>OV5647</code>) Vào Pi 3B+</h3>
+        <p>
+          <strong>90% lỗi không thấy Camera trên Bus I2C ở bước sau là do cắm ngược chiều mặt cáp dẹt CSI!</strong> Hãy tắt hẳn nguồn Pi 3B+ và đối chiếu đúng chiều lá đồng theo hình vẽ mặt cắt dưới đây trước khi bật nguồn:
+        </p>
+
+        <!-- INLINE SVG 3: RPI 3B+ CSI CONNECTOR ORIENTATION -->
+        <div class="diagram-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 225" width="860" height="225" font-family="Inter, Segoe UI, sans-serif">
+            <rect x="0" y="0" width="860" height="225" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+
+            <!-- PCB Edge -->
+            <rect x="30" y="135" width="520" height="62" rx="8" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+            <text x="48" y="182" font-size="12" font-weight="700" fill="#dcfce7">BO MẠCH RASPBERRY PI 3 MODEL B+ (Nhìn ngang cạnh cổng kết nối)</text>
+
+            <!-- HDMI Port (Left) -->
+            <rect x="65" y="88" width="130" height="47" rx="5" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+            <rect x="80" y="102" width="100" height="20" rx="3" fill="#334155"/>
+            <text x="92" y="78" font-size="12.5" font-weight="800" fill="#0f172a">CỔNG HDMI</text>
+
+            <!-- CSI Camera Slot (Center) -->
+            <rect x="265" y="100" width="54" height="35" rx="3" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+            <!-- Black latch -->
+            <rect x="261" y="92" width="62" height="10" rx="2" fill="#1e293b"/>
+            <text x="242" y="156" font-size="11.5" font-weight="800" fill="#fef08a">KHE CSI (CAMERA)</text>
+
+            <!-- Ribbon Cable Coming Up from CSI Slot -->
+            <!-- Silver Contacts side (Left, facing HDMI) -->
+            <rect x="285" y="20" width="7" height="80" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+            <!-- Blue Plastic Tape side (Right, facing Audio/Ethernet) -->
+            <rect x="292" y="20" width="7" height="80" fill="#0284c7"/>
+
+            <!-- Callout Left: Silver contacts -> HDMI -->
+            <line x1="205" y1="45" x2="282" y2="45" stroke="#059669" stroke-width="2"/>
+            <circle cx="284" cy="45" r="3.5" fill="#059669"/>
+            <rect x="42" y="22" width="162" height="46" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+            <text x="52" y="41" font-size="11.5" font-weight="800" fill="#065f46">Mặt lá đồng MÀU BẠC</text>
+            <text x="52" y="58" font-size="11" fill="#047857">Quay về phía cổng HDMI</text>
+
+            <!-- Callout Right: Blue backing -> Audio 3.5mm -->
+            <line x1="302" y1="45" x2="365" y2="45" stroke="#0284c7" stroke-width="2"/>
+            <circle cx="297" cy="45" r="3.5" fill="#0284c7"/>
+            <rect x="366" y="22" width="184" height="46" rx="7" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+            <text x="376" y="41" font-size="11.5" font-weight="800" fill="#0c4a6e">Mặt nhựa MÀU XANH DƯƠNG</text>
+            <text x="376" y="58" font-size="11" fill="#0369a1">Quay về phía Jack Audio 3.5mm</text>
+
+            <!-- Audio 3.5mm Jack (Right) -->
+            <rect x="395" y="96" width="85" height="39" rx="5" fill="#1e293b"/>
+            <circle cx="437" cy="115" r="11" fill="#475569" stroke="#94a3b8" stroke-width="2"/>
+            <text x="386" y="85" font-size="12.5" font-weight="800" fill="#0f172a">JACK AUDIO 3.5mm</text>
+
+            <!-- Safety checklist box on far right -->
+            <rect x="575" y="24" width="262" height="173" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="590" y="48" font-size="12.5" font-weight="800" fill="#b45309">⚡ QUY TẮC AN TOÀN PHẦN CỨNG</text>
+            <text x="590" y="72" font-size="11.3" fill="#78350f">1. Tuyệt đối RÚT NGUỒN 5V trước khi</text>
+            <text x="590" y="89" font-size="11.3" fill="#78350f">   tháo/cắm cáp dẹt CSI (tránh sốc tĩnh điện</text>
+            <text x="590" y="106" font-size="11.3" fill="#78350f">   chết chân I2C của chip OV5647).</text>
+            <text x="590" y="129" font-size="11.3" fill="#78350f">2. Nhấc nhẹ chốt nhựa đen lên 2mm,</text>
+            <text x="590" y="146" font-size="11.3" fill="#78350f">   ấn cáp thẳng hết tầm rồi ấn khóa chốt.</text>
+            <text x="590" y="169" font-size="11.3" fill="#78350f">3. Đừng cắm nhầm sang khe DISPLAY</text>
+            <text x="590" y="185" font-size="11.3" fill="#78350f">   (nằm ở cạnh khe thẻ nhớ SD)!</text>
+          </svg>
+          <div class="diagram-caption">Hình 0.5 — Sơ đồ chiều cắm cáp dẹt CSI 15-pin chuẩn xác trên bo mạch Raspberry Pi 3B+</div>
+        </div>
+
+        <!-- TEST GATE 0 -->
+        <h3 id="s0-gate">🧪 Cổng Kiểm Thử 0 (Test Gate 0) — Nghiệm Thu Hệ Điều Hành &amp; Bộ Nhớ CMA</h3>
+        <p>
+          Sau khi cắm thẻ nhớ và cấp nguồn cho Pi 3B+, đăng nhập bằng tài khoản <code>root</code> (qua cổng UART <code>115200 8N1</code> ở chân GPIO 14 TX / GPIO 15 RX hoặc qua SSH) và chạy 3 lệnh kiểm định sau:
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy trực tiếp trên Raspberry Pi 3B+)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre># 1. Kiểm tra kiến trúc Kernel 64-bit và đúng mã bo mạch Pi 3B+
+uname -m && tr -d '\0' &lt; /proc/device-tree/model && echo ""
+
+# 2. Kiểm tra vùng nhớ CMA đã được cấp đúng ~256MB (262144 kB) chưa
+grep -i cma /proc/meminfo
+
+# 3. Xác nhận phân vùng Boot đã ghi đúng cấu hình cma-256 và dtoverlay=ov5647
+tail -n 12 /boot/config.txt</pre>
+        </div>
+
+        <p><strong>Tick chọn từng tiêu chí dưới đây khi bo mạch của bạn trả về đúng kết quả (trạng thái tự động lưu lại trên trình duyệt):</strong></p>
+        <ul class="checklist" id="gate0-list">
+          <li>
+            <input type="checkbox" id="g0-1" onchange="saveCheck(this)" />
+            <label for="g0-1"><strong>Kiến trúc 64-bit &amp; Đúng Model:</strong> Lệnh 1 in ra <code>aarch64</code> và <code>Raspberry Pi 3 Model B Plus Rev 1.3</code>.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="g0-2" onchange="saveCheck(this)" />
+            <label for="g0-2"><strong>Đạt chuẩn CMA 256MB:</strong> Lệnh 2 báo <code>CmaTotal: 262144 kB</code> (256 MB). <em>(Nếu báo 0 kB hoặc 65536 kB thì chưa nhận tham số <code>cma-256</code>).</em></label>
+          </li>
+          <li>
+            <input type="checkbox" id="g0-3" onchange="saveCheck(this)" />
+            <label for="g0-3"><strong>Bootloader đã khóa cứng Overlay <code>ov5647</code>:</strong> Cuối file <code>/boot/config.txt</code> có đủ <code>dtoverlay=vc4-kms-v3d,cma-256</code>, <code>gpu_mem=128</code>, <code>camera_auto_detect=0</code> và <code>dtoverlay=ov5647</code>.</label>
+          </li>
+        </ul>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tình huống / Lỗi có thể gặp ở Công đoạn 0</th>
+                <th>Nguyên nhân gốc</th>
+                <th>Cách khắc phục dứt điểm</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>BitBake báo lỗi <code>restricted license 'synaptics-killswitch'</code></td>
+                <td>Chip Wi-Fi <code>BCM43455</code> trên Pi 3B+ yêu cầu chấp nhận cờ bản quyền firmware.</td>
+                <td>Kiểm tra đã có dòng <code>LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch commercial"</code> trong <code>build/conf/local.conf</code>.</td>
+              </tr>
+              <tr>
+                <td>BitBake báo <code>Nothing PROVIDES 'v4l2-image'</code></td>
+                <td>Chưa chạy <code>bitbake-layers add-layer ../meta-rpi3-smartcam</code> hoặc đặt <code>v4l2-image.bb</code> sai cấp thư mục.</td>
+                <td>Đảm bảo đường dẫn đúng 2 cấp: <code>meta-rpi3-smartcam/recipes-core/images/v4l2-image.bb</code>.</td>
+              </tr>
+              <tr>
+                <td>Boot lên Pi 3B+ nhưng <code>CmaTotal</code> chỉ có <code>65536 kB</code></td>
+                <td>Biến <code>VC4DTBO</code> bị đặt nhầm vào <code>v4l2-image.bb</code> thay vì <code>local.conf</code>.</td>
+                <td>Chuyển <code>VC4GRAPHICS</code>, <code>VC4DTBO</code>, <code>GPU_MEM</code>, <code>RPI_EXTRA_CONFIG</code> sang <code>build/conf/local.conf</code> rồi chạy lại <code>bitbake v4l2-image</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 1: DEVICE TREE (.dtb / ov5647.dtbo) & I2C BUS 10 (0x36) ==================== -->
+      <section class="card" id="stage1">
+        <span class="stage-eyebrow" style="background:var(--success-soft);color:var(--success);">✓ CÔNG ĐOẠN 1 · ĐÃ NGHIỆM THU PASS GATE 1</span>
+        <h2 style="margin-top:14px;">Công Đoạn 1: Giải Phẫu Device Tree (<code>bcm2710-rpi-3-b-plus.dtb</code> + <code>ov5647.dtbo</code>) &amp; Thông Tuyến Vật Lý Bus I2C <code>0x36</code></h2>
+        <p>
+          <strong>Mục tiêu Công đoạn 1:</strong> Hiểu thấu suốt cách Bootloader trộn tệp <code>overlays/ov5647.dtbo</code> vào cây phần cứng gốc của Raspberry Pi 3B+, bổ sung tệp <code>ov5647.dtbo</code> bị thiếu trong danh sách mặc định của <code>meta-raspberrypi</code> (bằng kỹ thuật <strong>build riêng Kernel DTB &amp; nạp nóng 30 giây không cần flash lại thẻ nhớ</strong>), dịch ngược <code>.dtbo</code> bằng <code>dtc</code> và chứng minh chip cảm biến <strong>OmniVision OV5647</strong> trả lời ACK (<code>UU</code>) tại địa chỉ <strong><code>0x36</code> trên bus <code>/dev/i2c-10</code></strong>.
+        </p>
+
+        <!-- FORENSIC FINDING FROM USER'S ACTUAL .WIC BUILD -->
+        <div class="callout warn" id="s1-finding">
+          <div class="callout-title">🔎 Phát Hiện Thực Chiến Cực Đắt Giá Khi Giải Phẫu File <code>.wic</code> Bạn Vừa Build!</div>
+          <p>
+            Khi kiểm tra trực tiếp bên trong ảnh đĩa <code>v4l2-image-raspberrypi3-64.rootfs.wic</code> vừa xuất ra từ Công đoạn 0, chúng ta thu được 2 thông tin cực kỳ quan trọng của kỹ sư BSP:
+          </p>
+          <ul>
+            <li><strong>Tin vui lớn ở Phân vùng 2 (EXT4 RootFS):</strong> Cả 4 Kernel Driver cốt lõi (<code>ov5647.ko</code>, <code>bcm2835-unicam.ko</code>, <code>bcm2835-isp.ko</code>, <code>bcm2835-codec.ko</code>) và hồ sơ cân chỉnh màu <code>ov5647.json</code> của <code>libcamera</code> <strong>đã được biên dịch và cài đặt sẵn 100%</strong> trong RootFS!</li>
+            <li><strong>Cái bẫy ẩn ở Phân vùng 1 (FAT16 <code>/boot/overlays/</code>):</strong> Dù <code>/boot/config.txt</code> đã có dòng <code>dtoverlay=ov5647</code>, nhưng layer <code>meta-raspberrypi</code> (nhánh <code>scarthgap</code>, file <code>conf/machine/include/rpi-base.inc</code>) mặc định chỉ đóng gói 70 file <code>.dtbo</code> (có <code>imx219.dtbo</code>, <code>imx477.dtbo</code>, <code>imx708.dtbo</code>...) mà <strong>lược bỏ mất <code>overlays/ov5647.dtbo</code> khỏi biến <code>RPI_KERNEL_DEVICETREE_OVERLAYS</code></strong>!</li>
+            <li><strong>Hậu quả nếu không kiểm tra tầng Device Tree:</strong> Khi <code>start.elf</code> không tìm thấy file <code>/boot/overlays/ov5647.dtbo</code>, nó <em>âm thầm bỏ qua không báo lỗi lên màn hình Linux</em>, khiến toàn bộ 4 node phần cứng (<code>csi@7e801000</code>, <code>i2c@7e205000</code>, <code>i2c0mux</code>, <code>cam1_clk</code>) vẫn nằm ở trạng thái <code>status = "disabled"</code>! Ở <strong>Việc 1.1 &amp; 1.2</strong> ngay bên dưới, bạn sẽ học cách build riêng đúng file <code>ov5647.dtbo</code> (chỉ mất ~30 giây) và bắn nóng sang Pi 3B+ mà không cần flash lại thẻ nhớ.</li>
+          </ul>
+        </div>
+
+        <!-- THEORY 1: FDT OVERLAY MERGING & BIDIRECTIONAL OF-GRAPH -->
+        <h3 id="s1-theory-dtbo">🧠 Lý Thuyết Cấu Trúc 1: Cơ Chế Trộn Cây Thiết Bị (<code>.dtb</code> + <code>.dtbo</code>) &amp; Đồ Thị Hai Chiều <code>OF-Graph</code></h3>
+        <p>
+          Trong nhân Linux ARM64 hiện đại, Kernel không hề "đoán mò" hay quét mù phần cứng. Mọi thiết bị ngoại vi không tự định danh (như bus I2C, MIPI CSI-2, chân nguồn GPIO) đều phải được khai báo tường minh trong <strong>Flattened Device Tree (FDT)</strong> theo quy trình 3 bước lúc khởi động:
+        </p>
+
+        <!-- INLINE SVG 1.1: BASE DTB + OV5647.DTBO MERGE -> LIVE /proc/device-tree -->
+        <div class="diagram-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 370" width="940" height="370" font-family="Inter, Segoe UI, sans-serif">
+            <defs>
+              <marker id="s1Blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+              </marker>
+              <marker id="s1Green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+              </marker>
+              <marker id="s1Indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4f46e5"/>
+              </marker>
+            </defs>
+
+            <rect x="0" y="0" width="940" height="370" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+
+            <!-- Column 1: Base DTB -->
+            <rect x="20" y="22" width="265" height="148" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+            <text x="34" y="44" font-size="11.5" font-weight="800" fill="#334155">1. DTB GỐC CỦA BO MẠCH (/boot)</text>
+            <text x="34" y="62" font-size="11.5" font-weight="700" fill="#0f172a">bcm2710-rpi-3-b-plus.dtb</text>
+            <text x="34" y="84" font-size="11" fill="#dc2626">• /soc/i2c@7e205000 : disabled</text>
+            <text x="34" y="102" font-size="11" fill="#dc2626">• /soc/i2c0mux      : disabled</text>
+            <text x="34" y="120" font-size="11" fill="#dc2626">• /cam1_clk         : disabled</text>
+            <text x="34" y="138" font-size="11" fill="#dc2626">• /soc/csi@7e801000 : disabled</text>
+            <text x="34" y="156" font-size="10.5" fill="#475569">(Chứa bảng nhãn /__symbols__: &amp;csi1...)</text>
+
+            <!-- Column 1 Bottom: Overlay DTBO -->
+            <rect x="20" y="192" width="265" height="156" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="34" y="214" font-size="11.5" font-weight="800" fill="#b45309">2. BẢN VÁ OVERLAY (/boot/overlays)</text>
+            <text x="34" y="232" font-size="11.5" font-weight="700" fill="#0f172a">ov5647.dtbo (5 Fragments)</text>
+            <text x="34" y="253" font-size="11" fill="#78350f">• fragment@0: Bật &amp;i2c0if = "okay"</text>
+            <text x="34" y="270" font-size="11" fill="#78350f">• fragment@1: Bật &amp;cam1_clk (25 MHz)</text>
+            <text x="34" y="287" font-size="11" fill="#78350f">• fragment@2: Bật &amp;i2c0mux = "okay"</text>
+            <text x="34" y="304" font-size="11" fill="#78350f">• fragment@100: Chèn node ov5647@36</text>
+            <text x="34" y="321" font-size="11" fill="#78350f">• fragment@101: Bật &amp;csi1 + 2 lanes</text>
+            <text x="34" y="338" font-size="10.5" fill="#92400e">(Khớp nhãn qua bảng /__fixups__)</text>
+
+            <!-- Center Merger: start.elf in RAM -->
+            <rect x="322" y="112" width="188" height="142" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+            <text x="338" y="138" font-size="12" font-weight="800" fill="#0369a1">Bootloader start.elf</text>
+            <text x="338" y="158" font-size="11" fill="#0c4a6e">Đọc `dtoverlay=ov5647`</text>
+            <text x="338" y="176" font-size="11" fill="#0c4a6e">trong `/boot/config.txt`,</text>
+            <text x="338" y="194" font-size="11" fill="#0c4a6e">trộn (merge) `.dtbo` đè</text>
+            <text x="338" y="212" font-size="11" fill="#0c4a6e">lên `.dtb` ngay trên RAM</text>
+            <text x="338" y="230" font-size="11" font-weight="700" fill="#0369a1">trước khi gọi Kernel!</text>
+
+            <path d="M 285 96 L 304 96 L 304 155 L 320 155" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#s1Blue)"/>
+            <path d="M 285 270 L 304 270 L 304 205 L 320 205" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#s1Blue)"/>
+
+            <!-- Right Column: Live Tree in Kernel (/proc/device-tree) -->
+            <rect x="548" y="22" width="372" height="326" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <text x="566" y="45" font-size="11.5" font-weight="800" fill="#065f46">3. CÂY SỐNG TRONG LINUX (/proc/device-tree/)</text>
+            <text x="566" y="63" font-size="11" fill="#047857">Kernel 6.6 đọc cây đã trộn → tự động nạp Driver &amp; nối Graph:</text>
+
+            <!-- Sensor Subdev Box -->
+            <rect x="566" y="78" width="336" height="104" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>
+            <text x="580" y="99" font-size="12" font-weight="800" fill="#065f46">/soc/i2c0mux/i2c@1/ov5647@36</text>
+            <text x="580" y="117" font-size="11" fill="#334155">• compatible = "ovti,ov5647" → Gọi `ov5647.ko` probe!</text>
+            <text x="580" y="134" font-size="11" fill="#334155">• reg = &lt;0x36&gt; · clocks = &lt;&amp;cam1_clk&gt; (25.0 MHz)</text>
+            <text x="580" y="151" font-size="11" fill="#334155">• VANA-supply = &lt;&amp;cam1_reg&gt; (Bật chân CAM_GPIO0)</text>
+            <text x="580" y="169" font-size="11" font-weight="700" fill="#4f46e5">• port/endpoint: remote-endpoint = &lt;&amp;csi_ep&gt;</text>
+
+            <!-- Bidirectional OF-Graph Link Arrow -->
+            <line x1="734" y1="184" x2="734" y2="218" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#s1Indigo)"/>
+            <rect x="615" y="191" width="238" height="20" rx="5" fill="#e0e7ff"/>
+            <text x="626" y="205" font-size="10.5" font-weight="800" fill="#3730a3">Liên kết V4L2 fwnode 2 chiều (2 Data Lanes)</text>
+
+            <!-- CSI1 Unicam Box -->
+            <rect x="566" y="222" width="336" height="108" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>
+            <text x="580" y="243" font-size="12" font-weight="800" fill="#065f46">/soc/csi@7e801000 (bcm2835-unicam)</text>
+            <text x="580" y="261" font-size="11" fill="#334155">• status = "okay" → Gọi `bcm2835-unicam.ko` probe!</text>
+            <text x="580" y="278" font-size="11" fill="#334155">• brcm,media-controller (Bật chế độ /dev/media0 chuẩn)</text>
+            <text x="580" y="295" font-size="11" font-weight="700" fill="#4f46e5">• port/endpoint: remote-endpoint = &lt;&amp;cam_endpoint&gt;</text>
+            <text x="580" y="314" font-size="11" font-weight="700" fill="#059669">→ Khi cả 2 probe xong: Sinh ra /dev/video0 &amp; /dev/v4l-subdev0!</text>
+
+            <line x1="510" y1="183" x2="546" y2="183" stroke="#059669" stroke-width="2" marker-end="url(#s1Green)"/>
+          </svg>
+          <div class="diagram-caption">Hình 1.1 — Cơ chế Bootloader trộn `ov5647.dtbo` vào `bcm2710-rpi-3-b-plus.dtb` và cách V4L2 Async Subdev kết nối 2 đầu `remote-endpoint`</div>
+        </div>
+
+        <div class="callout theory">
+          <div class="callout-title">💡 Cơ Chế "Chờ Nhau" Cực Hay Của V4L2 Async Subdev (<code>v4l2-async</code>)</div>
+          <p>
+            Nhìn Hình 1.1 bạn sẽ hiểu một nguyên lý rất sâu của Kernel Driver: <strong>Một mình <code>bcm2835-unicam.ko</code> chạy lên vẫn CHƯA tạo ra <code>/dev/video0</code> ngay!</strong> Khi <code>unicam</code> đọc node <code>csi@7e801000</code>, nó thấy <code>remote-endpoint</code> trỏ sang <code>ov5647@36</code> nên đăng ký một danh sách chờ (<em>V4L2 Async Notifier</em>). Chỉ khi driver <code>ov5647.ko</code> nói chuyện thành công với cảm biến qua I2C <code>0x36</code> (đọc đúng mã Chip ID <code>0x5647</code> ở thanh ghi <code>0x300A/0x300B</code>), <code>unicam</code> mới nhận tín hiệu hoàn tất để xuất hiện <code>/dev/video0</code> và nối dây Media Controller!
+          </p>
+        </div>
+
+        <!-- THEORY 2: RPI 3B+ HARDWARE ROUTING: I2C0MUX -> /dev/i2c-10, EXPGPIO & 7-BIT 0x36 -->
+        <h3 id="s1-theory-i2cmux">🧠 Lý Thuyết Cấu Trúc 2: Giải Mã 3 Bí Ẩn Phần Cứng Trên Raspberry Pi 3B+ (<code>/dev/i2c-10</code>, Chân Nguồn <code>expgpio</code> &amp; Địa Chỉ <code>0x36</code>)</h3>
+        <p>
+          Từ dữ liệu giải phẫu trực tiếp tệp <code>bcm2710-rpi-3-b-plus.dtb</code> trên bản build của bạn, sơ đồ dưới đây phơi bày toàn bộ đường đi mạch điện thật bên trong bo mạch Pi 3B+ tới khe cắm Camera:
+        </p>
+
+        <!-- INLINE SVG 1.2: HARDWARE PINMUX I2C0 -> I2C-10 & EXPGPIO CAM_GPIO0 -->
+        <div class="diagram-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 330" width="940" height="330" font-family="Inter, Segoe UI, sans-serif">
+            <defs>
+              <marker id="s1Teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488"/>
+              </marker>
+              <marker id="s1Amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+              </marker>
+            </defs>
+
+            <rect x="0" y="0" width="940" height="330" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+
+            <!-- Left Box: BCM2837B0 SoC Internals -->
+            <rect x="20" y="20" width="555" height="290" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+            <text x="36" y="43" font-size="12" font-weight="800" fill="#0369a1">BÊN TRONG CHIP SoC BROADCOM BCM2837B0 (RASPBERRY PI 3B+)</text>
+
+            <!-- BSC0 Hardware I2C0 Controller -->
+            <rect x="36" y="64" width="210" height="84" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+            <text x="48" y="86" font-size="12" font-weight="800" fill="#0f172a">Khối Cứng BSC0 (&amp;i2c0if)</text>
+            <text x="48" y="104" font-size="11" fill="#334155">Địa chỉ: i2c@7e205000</text>
+            <text x="48" y="121" font-size="11" fill="#334155">Tốc độ: 100 kHz (0x186a0)</text>
+            <text x="48" y="137" font-size="10.5" fill="#64748b">Chỉ có 1 bộ điều khiển vật lý!</text>
+
+            <!-- Pinmux Switch i2c0mux -->
+            <rect x="278" y="56" width="278" height="128" rx="8" fill="#ecfdf5" stroke="#0d9488" stroke-width="1.6"/>
+            <text x="292" y="77" font-size="12" font-weight="800" fill="#0f766e">Bộ Chuyển Mạch Pinmux (&amp;i2c0mux)</text>
+            <text x="292" y="94" font-size="10.8" fill="#115e59">Driver: i2c-mux-pinctrl (Tự bẻ lái chân GPIO)</text>
+
+            <rect x="292" y="104" width="250" height="32" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+            <text x="302" y="124" font-size="11" font-weight="600" fill="#475569">Kênh 0 (GPIO 0/1): /dev/i2c-0 (40-pin HAT)</text>
+
+            <rect x="292" y="142" width="250" height="34" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+            <text x="302" y="163" font-size="11.3" font-weight="800" fill="#92400e">Kênh 1 (GPIO 44/45): /dev/i2c-10 (CSI!)</text>
+
+            <line x1="246" y1="106" x2="276" y2="106" stroke="#0d9488" stroke-width="2" marker-end="url(#s1Teal)"/>
+
+            <!-- Firmware GPIO Expander expgpio -->
+            <rect x="36" y="202" width="520" height="90" rx="8" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+            <text x="50" y="224" font-size="12" font-weight="800" fill="#3730a3">Bộ Mở Rộng GPIO Qua Firmware (&amp;expgpio → /cam1_regulator)</text>
+            <text x="50" y="244" font-size="11" fill="#334155">• Chân số 5 (`CAM_GPIO0`) điều khiển regulator `cam1-reg` (Active-High).</text>
+            <text x="50" y="262" font-size="11" fill="#334155">• Khi `ov5647.ko` khởi động, nó kéo chân này lên mức CAO (3.3V) để bật nguồn LDO trên mạch</text>
+            <text x="50" y="279" font-size="11" fill="#334155">  Camera V1.3 và nhả chân `PWDN/SHUTDOWN` cho chip OV5647 thức dậy nhận lệnh I2C!</text>
+
+            <!-- Right Box: Camera V1.3 PCB -->
+            <rect x="625" y="20" width="295" height="290" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+            <text x="642" y="43" font-size="12" font-weight="800" fill="#b45309">BO MẠCH RPi CAMERA V1.3 (15-PIN CSI)</text>
+
+            <rect x="642" y="60" width="260" height="72" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="655" y="82" font-size="12" font-weight="800" fill="#0f172a">Thạch Anh Rời 25.000 MHz</text>
+            <text x="655" y="101" font-size="11" fill="#475569">Gắn ngay trên mạch Camera V1.3</text>
+            <text x="655" y="118" font-size="10.8" font-weight="700" fill="#b45309">(Khai báo bởi &amp;cam1_clk = 25000000 Hz)</text>
+
+            <rect x="642" y="146" width="260" height="146" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+            <text x="655" y="169" font-size="13" font-weight="800" fill="#065f46">Cảm Biến OmniVision OV5647</text>
+            <text x="655" y="190" font-size="11.2" font-weight="700" fill="#0f172a">• Địa chỉ I2C 7-bit: 0x36</text>
+            <text x="655" y="208" font-size="10.8" fill="#475569">  (Datasheet 8-bit ghi 0x6C Write / 0x6D Read)</text>
+            <text x="655" y="228" font-size="11" fill="#334155">• Thanh ghi Chip ID:</text>
+            <text x="655" y="245" font-size="11" font-weight="600" fill="#0369a1">  Reg 0x300A = 0x56, Reg 0x300B = 0x47</text>
+            <text x="655" y="266" font-size="11" fill="#334155">• Xuất MIPI CSI-2 (2 Data Lanes + 1 Clock)</text>
+            <text x="655" y="282" font-size="10.8" fill="#059669">  về cổng csi@7e801000 trên SoC</text>
+
+            <!-- Cables connecting SoC to Camera PCB -->
+            <line x1="542" y1="159" x2="640" y2="188" stroke="#d97706" stroke-width="2.2" marker-end="url(#s1Amber)"/>
+            <text x="562" y="160" font-size="10.2" font-weight="800" fill="#b45309">SDA/SCL</text>
+
+            <line x1="556" y1="248" x2="640" y2="248" stroke="#0d9488" stroke-width="2" marker-end="url(#s1Teal)"/>
+            <text x="565" y="240" font-size="10.2" font-weight="800" fill="#0f766e">CAM_GPIO0</text>
+          </svg>
+          <div class="diagram-caption">Hình 1.2 — Sơ đồ phần cứng thực tế nối từ SoC BCM2837B0 ra khe cáp dẹt Camera V1.3 (Đa hợp Pinmux `/dev/i2c-10` + Nguồn `CAM_GPIO0` + Xung 25MHz)</div>
+        </div>
+
+        <div class="callout theory">
+          <div class="callout-title">📌 3 Kiến Thức Phỏng Vấn Embedded Linux Cực Hay Từ Sơ Đồ Trên</div>
+          <ul>
+            <li><strong>1. Tại sao tên bus lại nhảy lên tận <code>/dev/i2c-10</code> mà không phải <code>i2c-2</code>?</strong> Mở mục <code>/aliases</code> trong <code>bcm2710-rpi-3-b-plus.dtb</code> ta thấy dòng định danh cứng: <code>i2c10 = "/soc/i2c0mux/i2c@1";</code>. Nhánh Kênh 1 (nối vào chân <code>GPIO 44/45</code> ra khe Camera) được gắn cố định số hiệu <strong><code>10</code></strong> để mọi công cụ chẩn đoán trên mọi đời Pi luôn gọi thống nhất là <code>/dev/i2c-10</code>.</li>
+            <li><strong>2. Tại sao Datasheet của hãng OmniVision ghi địa chỉ <code>OV5647</code> là <code>0x6C / 0x6D</code> mà Linux lại quét ở <code>0x36</code>?</strong> Nhiều datasheet phần cứng gộp cả bit <code>R/W</code> (bit 0) vào thành byte 8-bit (<code>0110_1100b = 0x6C</code> khi Ghi, <code>0110_1101b = 0x6D</code> khi Đọc). Trong khi đó <strong>Linux I2C Subsystem luôn biểu diễn địa chỉ Slave thuần 7-bit</strong>: dịch phải 1 bit <code>0x6C &gt;&gt; 1 = 011_0110b = 0x36</code>!</li>
+            <li><strong>3. Giải mã 3 ký hiệu <code>--</code>, <code>36</code> và <code>UU</code> khi gõ <code>i2cdetect -y 10</code>:</strong>
+              <ul>
+                <li><code>--</code>: Không có ai kéo dây SDA xuống mức 0 (NACK) → Chưa nạp <code>ov5647.dtbo</code>, chân nguồn <code>CAM_GPIO0</code> đang tắt, hoặc cắm ngược mặt cáp dẹt CSI!</li>
+                <li><code>36</code>: Phần cứng chip <code>OV5647</code> đã sống và trả lời xung ACK ở địa chỉ <code>0x36</code>, nhưng chưa có Kernel Driver nào nhận quản lý.</li>
+                <li><strong><code>UU</code> (Kết quả chuẩn nhất!):</strong> Địa chỉ <code>0x36</code> <strong>đang được Kernel Driver <code>ov5647.ko</code> chiếm giữ độc quyền (In-Use)</strong> — chứng tỏ cả Device Tree, đường dây I2C, chân nguồn <code>CAM_GPIO0</code> lẫn bước đọc Chip ID <code>0x5647</code> trong hàm <code>ov5647_probe()</code> đều đã thành công mỹ mãn! *(Lưu ý đặc biệt: vì mạch Camera V1.3 ngắt nguồn cảm biến khi rỗi để tiết kiệm điện, chỉ khi driver <code>ov5647.ko</code> bind vào thì <code>i2cdetect -y 10</code> mới hiện <code>UU</code>)*.</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+
+        <!-- ANATOMY OF THE 5 FRAGMENTS IN OV5647.DTBO -->
+        <h3 id="s1-fragments">🔬 Giải Phẫu Chi Tiết 5 Khối <code>fragment</code> Bên Trong <code>ov5647.dtbo</code></h3>
+        <p>
+          Khi bạn chạy lệnh dịch ngược <code>dtc -I dtb -O dts /boot/overlays/ov5647.dtbo</code> ở bước thực hành bên dưới, bạn sẽ thấy toàn bộ bản vá chỉ gồm <strong>5 mảnh ghép (fragments)</strong> gọn gàng sau:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mảnh ghép trong <code>ov5647.dtbo</code></th>
+                <th>Node đích bị vá (<code>target</code>)</th>
+                <th>Tác động lên Phần cứng &amp; Kernel Driver</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>fragment@0</code></td>
+                <td><code>&amp;i2c0if</code> (<code>/soc/i2c@7e205000</code>)</td>
+                <td>Đổi <code>status = "okay"</code> → đánh thức khối điều khiển I2C0 phần cứng (<code>BSC0</code>) ở tốc độ <code>100 kHz</code>.</td>
+              </tr>
+              <tr>
+                <td><code>fragment@1</code></td>
+                <td><code>&amp;cam1_clk</code> (<code>/cam1_clk</code>)</td>
+                <td>Đổi <code>status = "okay"</code> và khóa tần số <code>clock-frequency = &lt;0x017d7840&gt;</code> (tức <strong><code>25.000.000 Hz = 25 MHz</code></strong> — đúng thạch anh trên mạch Camera V1.3; khác với Cam V2 IMX219 là 24 MHz).</td>
+              </tr>
+              <tr>
+                <td><code>fragment@2</code></td>
+                <td><code>&amp;i2c0mux</code> (<code>/soc/i2c0mux</code>)</td>
+                <td>Đổi <code>status = "okay"</code> → kích hoạt bộ chuyển mạch Pinmux tạo ra cặp bus ảo <code>/dev/i2c-0</code> và <strong><code>/dev/i2c-10</code></strong>.</td>
+              </tr>
+              <tr>
+                <td><code>fragment@100</code></td>
+                <td><code>&amp;i2c_csi_dsi</code> (<code>/soc/i2c0mux/i2c@1</code>)</td>
+                <td>Nhúng node con <strong><code>ov5647@36</code></strong> (<code>compatible = "ovti,ov5647"</code>, <code>reg = &lt;0x36&gt;</code>), gắn nguồn <code>&amp;cam1_reg</code>, xung <code>&amp;cam1_clk</code> và khai báo <code>endpoint</code> phát MIPI CSI-2 2 làn dữ liệu (<code>data-lanes = &lt;1 2&gt;</code>).</td>
+              </tr>
+              <tr>
+                <td><code>fragment@101</code></td>
+                <td><code>&amp;csi1</code> (<code>/soc/csi@7e801000</code>)</td>
+                <td>Đổi <code>status = "okay"</code> cho <code>bcm2835-unicam</code>, bật cờ <strong><code>brcm,media-controller</code></strong> và nối đầu thu <code>remote-endpoint</code> quay ngược về <code>ov5647@36</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- STEP-BY-STEP PRACTICAL EXECUTION FOR STAGE 1 -->
+        <h3 id="s1-steps">🛠️ Hướng Dẫn Thực Hành Từ A → Z (Công Đoạn 1)</h3>
+
+        <p><strong>Việc 1.1 — Bổ sung <code>overlays/ov5647.dtbo</code> vào <code>local.conf</code> &amp; Biên dịch riêng Kernel DTB (Chỉ ~30 giây!):</strong></p>
+        <p>
+          Thay vì gõ <code>bitbake v4l2-image</code> ngồi chờ đóng gói lại toàn bộ ảnh thẻ nhớ 1.4GB, kỹ sư Yocto thực thụ chỉ yêu cầu BitBake <strong>biên dịch và xuất riêng tầng Kernel / Device Tree</strong> (<code>virtual/kernel -c deploy</code>):
+        </p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy trên máy Linux Host: /home/lamnt/yocto-v4l2)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>cd /home/lamnt/yocto-v4l2
+source poky/oe-init-build-env build
+
+# 1. Thêm biến ép Yocto biên dịch và đóng gói thêm overlays/ov5647.dtbo (nếu chưa có trong local.conf)
+grep -q "ov5647.dtbo" conf/local.conf || \
+  echo 'RPI_KERNEL_DEVICETREE_OVERLAYS:append = " overlays/ov5647.dtbo"' &gt;&gt; conf/local.conf
+
+# 2. Chỉ biên dịch &amp; deploy riêng Kernel + Device Tree (KHÔNG build lại toàn bộ RootFS!)
+bitbake virtual/kernel -c deploy
+
+# 3. Kiểm tra file ov5647.dtbo (~2 KB) vừa xuất xưởng trong thư mục deploy
+DTBO_FILE=$(find tmp/deploy/images/raspberrypi3-64/ -name "ov5647.dtbo" | head -n 1)
+ls -lh "$DTBO_FILE"</pre>
+        </div>
+
+        <p><strong>Việc 1.2 — Nạp nóng (<code>Hot-Deploy</code>) tệp <code>ov5647.dtbo</code> sang Pi 3B+ &amp; Tự tay dịch ngược bằng <code>dtc</code>:</strong></p>
+        <p>
+          <em>Cách nhanh nhất (qua mạng LAN/Wi-Fi bằng <code>scp</code>):</em> Bắn thẳng file <code>ov5647.dtbo</code> (2 KB) vào thư mục <code>/boot/overlays/</code> đang chạy trên Pi 3B+ rồi khởi động lại. <em>(Hoặc nếu bạn đang dùng UART chưa nối mạng: rút thẻ nhớ cắm vào đầu đọc trên máy tính, chép file <code>ov5647.dtbo</code> trên vào thư mục <code>overlays/</code> của phân vùng USB FAT16 <code>boot</code> chỉ mất 5 giây!)</em>
+        </p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash — Nạp nóng ov5647.dtbo từ Linux Host sang Raspberry Pi 3B+</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre># Thay &lt;IP_PI3&gt; bằng địa chỉ IP của Raspberry Pi 3B+ (xem bằng lệnh `ip a` trên Pi)
+scp "$DTBO_FILE" root@&lt;IP_PI3&gt;:/boot/overlays/ov5647.dtbo
+ssh root@&lt;IP_PI3&gt; "ls -lh /boot/overlays/ov5647.dtbo &amp;&amp; sync &amp;&amp; reboot"</pre>
+        </div>
+
+        <p>Sau khi Pi 3B+ khởi động lại (~15 giây), đăng nhập vào Pi và dùng công cụ <code>dtc</code> (đã cài sẵn trong <code>v4l2-image</code>) dịch ngược trực tiếp file nhị phân <code>.dtbo</code> ra mã nguồn văn bản <code>.dts</code> để tận mắt đọc 5 khối <code>fragment</code>:</p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy trực tiếp trên Raspberry Pi 3B+)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre># Dịch ngược file nhị phân ov5647.dtbo ra cấu trúc DTS dễ đọc trên màn hình
+dtc -I dtb -O dts /boot/overlays/ov5647.dtbo</pre>
+        </div>
+
+        <p><strong>Việc 1.3 — Kiểm tra Cây Device Tree Sống (<code>/proc/device-tree</code>) &amp; Quét Bus Vật Lý <code>/dev/i2c-10</code>:</strong></p>
+        <p>
+          Chạy lần lượt 4 lệnh dưới đây trên Pi 3B+ (hoặc copy script tự động <code>scripts/01_test_dts_and_i2c.sh</code> trong kho dự án vào Pi để chạy nghiệm thu một chạm):
+        </p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy trực tiếp trên Raspberry Pi 3B+)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre># 1. Xác nhận cổng thu MIPI CSI-2 (csi@7e801000 / unicam) đã chuyển từ 'disabled' sang 'okay':
+tr -d '\0' &lt; /proc/device-tree/soc/csi@7e801000/status &amp;&amp; echo ""
+
+# 2. Xác nhận node cảm biến ov5647@36 đã được vá vào nhánh i2c@1 (/dev/i2c-10):
+ls -la /proc/device-tree/soc/i2c0mux/i2c@1/ov5647@36/
+tr -d '\0' &lt; /proc/device-tree/soc/i2c0mux/i2c@1/ov5647@36/compatible &amp;&amp; echo ""
+
+# 3. Liệt kê bộ chuyển mạch I2C Mux và quét trực tiếp Bus I2C số 10 (khe cáp dẹt Camera):
+i2cdetect -l
+i2cdetect -y 10
+
+# 4. Xem nhật ký Kernel xác nhận driver ov5647 và unicam đã bắt tay thành công:
+dmesg | grep -iE "ov5647|unicam"</pre>
+        </div>
+
+        <!-- TEST GATE 1 -->
+        <h3 id="s1-gate">🧪 Cổng Kiểm Thử 1 (Test Gate 1) — Nghiệm Thu Device Tree &amp; Giao Tiếp I2C <code>0x36</code></h3>
+        <p><strong>Tick chọn đủ 4 tiêu chí nghiệm thu dưới đây trên bo mạch Pi 3B+ trước khi mở khóa sang Công đoạn 2:</strong></p>
+        <ul class="checklist" id="gate1-list">
+          <li>
+            <input type="checkbox" id="g1-1" onchange="saveCheck(this)" />
+            <label for="g1-1"><strong>Đã có <code>/boot/overlays/ov5647.dtbo</code> &amp; Khóa biến Yocto:</strong> File <code>/boot/overlays/ov5647.dtbo</code> tồn tại (~2 KB), lệnh <code>dtc -I dtb -O dts</code> đọc rõ 5 fragment và <code>local.conf</code> đã có <code>RPI_KERNEL_DEVICETREE_OVERLAYS:append = " overlays/ov5647.dtbo"</code>.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="g1-2" onchange="saveCheck(this)" />
+            <label for="g1-2"><strong>Khối thu CSI-2 (<code>csi@7e801000</code>) đã bật <code>okay</code>:</strong> Lệnh 1 in ra đúng chữ <code>okay</code> (thay vì <code>disabled</code> của DTB gốc).</label>
+          </li>
+          <li>
+            <input type="checkbox" id="g1-3" onchange="saveCheck(this)" />
+            <label for="g1-3"><strong>Node <code>ov5647@36</code> xuất hiện đúng nhánh Pinmux:</strong> Lệnh 2 thấy thư mục <code>/proc/device-tree/soc/i2c0mux/i2c@1/ov5647@36/</code> với <code>compatible</code> là <code>ovti,ov5647</code>.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="g1-4" onchange="saveCheck(this)" />
+            <label for="g1-4"><strong>Quét <code>i2cdetect -y 10</code> hiện chữ <code>UU</code> tại ô <code>0x36</code> (dòng <code>30:</code> cột <code>6</code>):</strong> Chứng minh cảm biến <code>OV5647</code> đã được cấp nguồn, trả lời ACK vật lý qua cáp dẹt 15-pin và đã được driver <code>ov5647.ko</code> nhận quản lý!</label>
+          </li>
+        </ul>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tình huống / Lỗi thực tế ở Công đoạn 1</th>
+                <th>Nguyên nhân gốc</th>
+                <th>Cách khắc phục dứt điểm</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>csi@7e801000/status</code> vẫn in ra <code>disabled</code> và chưa có <code>/dev/i2c-10</code></td>
+                <td>Chưa chép file <code>ov5647.dtbo</code> vào <code>/boot/overlays/</code> hoặc gõ sai tên trong <code>/boot/config.txt</code>.</td>
+                <td>Kiểm tra <code>ls -l /boot/overlays/ov5647.dtbo</code> phải có dung lượng &gt; 1500 bytes và cuối <code>/boot/config.txt</code> có <code>dtoverlay=ov5647</code> rồi <code>reboot</code>.</td>
+              </tr>
+              <tr>
+                <td>Đã có <code>/dev/i2c-10</code>, nhưng bảng <code>i2cdetect -y 10</code> toàn dấu <code>--</code> và <code>dmesg</code> báo <code>ov5647 10-0036: error -EREMOTEIO (-121)</code></td>
+                <td>Chip <code>OV5647</code> không trả lời xung ACK trên dây SDA (cắm ngược chiều cáp dẹt 15-pin, cắm nhầm khe <code>DISPLAY</code>, hoặc lỏng lẫy khóa nhựa đen).</td>
+                <td><strong>Tắt hẳn nguồn 5V</strong>, kiểm tra lại khe <strong>CAMERA</strong> (giữa HDMI và Jack 3.5mm): <strong>mặt lá đồng màu bạc hướng về HDMI</strong>, cả ở đầu bo Pi lẫn đầu mạch nhỏ Camera V1.3 cũng phải ấn chặt lẫy khóa!</td>
+              </tr>
+              <tr>
+                <td>Bảng <code>i2cdetect -y 10</code> hiện số <code>36</code> thay vì chữ <code>UU</code></td>
+                <td>Chip <code>OV5647</code> đã trả lời I2C tốt, nhưng module <code>ov5647.ko</code> chưa được tự động nạp.</td>
+                <td>Gõ <code>modprobe ov5647</code> rồi chạy lại <code>i2cdetect -y 10</code> sẽ lập tức chuyển sang <code>UU</code>.</td>
+              </tr>
+              <tr>
+                <td>Chưa thấy <code>/dev/i2c-10</code> cho tới khi gõ tay <code>modprobe i2c-dev</code></td>
+                <td><code>i2c-bcm2835</code> đã nhúng sẵn trong nhân (<code>=y</code>), nhưng <code>i2c-dev.ko.xz</code> (<code>=m</code>) là lớp vỏ User-space không có <code>MODALIAS</code> phần cứng nên <code>udevd</code> không tự nạp.</td>
+                <td>Ghi <code>echo i2c-dev &gt; /etc/modules-load.d/i2c.conf</code> trên Pi và khóa cứng bằng <code>KERNEL_MODULE_AUTOLOAD</code> + <code>CONFIG_I2C_CHARDEV=y</code> ở ngay <strong>Công đoạn 2</strong> bên dưới!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 2: KERNEL KCONFIG, MODULE AUTOLOAD, MEDIA GRAPH & C INSPECTOR ==================== -->
+      <section class="card" id="stage2">
+        <span class="stage-eyebrow">CÔNG ĐOẠN 2 · ĐANG THỰC HIỆN</span>
+        <h2 style="margin-top:14px;">Công Đoạn 2: Cấu Hình Linux Kernel (<code>Kconfig</code> &amp; Autoload), Giải Phẫu Đồ Thị <code>Media Controller</code> &amp; Viết Công Cụ C Đầu Tiên (<code>01_v4l2_inspector.c</code>)</h2>
+        <p>
+          <strong>Mục tiêu Công đoạn 2:</strong> Giải quyết triệt để bài toán tự động nạp module lúc khởi động (không bao giờ phải gõ tay <code>modprobe i2c-dev</code> nữa), khóa cứng cấu hình Kernel bằng <code>linux-raspberrypi_%.bbappend</code> + <code>camera-v4l2.cfg</code>, nắm vững cấu trúc đồ thị <code>/dev/media0</code> (<code>Entity · Pad · Link</code>) và <strong>tự tay viết + biên dịch chéo công cụ C thuần <code>01_v4l2_inspector.c</code></strong> gọi trực tiếp System Call vào nhân Linux thay cho lệnh có sẵn.
+        </p>
+
+        <!-- THEORY 1: WHY MODPROBE I2C-DEV WAS NEEDED & 3 KERNEL MODULE LOADING MECHANISMS -->
+        <h3 id="s2-theory-autoload">🧠 Lý Thuyết Cấu Trúc 1: Giải Mã Hiện Tượng Thực Tế Bạn Vừa Gặp — Tại Sao Phải Gõ <code>modprobe i2c-dev</code> Mới Hiện <code>/dev/i2c-10</code>?</h3>
+        <p>
+          Ở cuối Công đoạn 1, bạn phát hiện một chi tiết cực hay: <em>phải gõ <code>modprobe i2c-bcm2835</code> và <code>modprobe i2c-dev</code> thì mới thấy <code>/dev/i2c-10</code></em>. Khi kiểm tra bảng <code>modules.builtin</code> và <code>modules.alias</code> bên trong chính nhân <code>Linux 6.6.63-v8</code> bạn đang chạy, sự thật bên dưới nhân Linux diễn ra theo <strong>3 cơ chế nạp Driver hoàn toàn khác nhau</strong>:
+        </p>
+
+        <!-- INLINE SVG 2.1: 3 MODULE LOADING MECHANISMS IN LINUX 6.6.63-v8 -->
+        <div class="diagram-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 360" width="940" height="360" font-family="Inter, Segoe UI, sans-serif">
+            <defs>
+              <marker id="s2Green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+              </marker>
+              <marker id="s2Blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+              </marker>
+              <marker id="s2Amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+              </marker>
+            </defs>
+
+            <rect x="0" y="0" width="940" height="360" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+
+            <!-- Group 1: Built-in (=y) -->
+            <rect x="20" y="22" width="280" height="246" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+            <rect x="34" y="34" width="252" height="25" rx="5" fill="#059669"/>
+            <text x="44" y="51" font-size="11" font-weight="800" fill="#ffffff">CƠ CHẾ 1: NHÚNG CỨNG BUILT-IN (=y)</text>
+            <text x="36" y="78" font-size="11.5" font-weight="700" fill="#065f46">Nằm thẳng trong file `kernel8.img`</text>
+            <text x="36" y="96" font-size="10.8" fill="#047857">(Xem tại: /lib/modules/.../modules.builtin)</text>
+
+            <rect x="36" y="110" width="248" height="72" rx="7" fill="#ffffff" stroke="#34d399" stroke-width="1.4"/>
+            <text x="48" y="131" font-size="12" font-weight="800" fill="#0f172a">• i2c-bcm2835 (=y)</text>
+            <text x="48" y="149" font-size="12" font-weight="800" fill="#0f172a">• bcm2835-vchiq (=y), i2c-core (=y)</text>
+            <text x="48" y="168" font-size="10.8" fill="#475569">Đã chạy từ mili-giây thứ 0 lúc boot!</text>
+
+            <text x="36" y="204" font-size="10.8" fill="#064e3b">👉 Khi bạn gõ `modprobe i2c-bcm2835`,</text>
+            <text x="36" y="220" font-size="10.8" fill="#064e3b">`modprobe` thấy đã built-in nên trả về</text>
+            <text x="36" y="236" font-size="10.8" font-weight="700" fill="#065f46">thành công ngay (No-op) — thực chất</text>
+            <text x="36" y="252" font-size="10.8" font-weight="700" fill="#065f46">driver này đã sống sẵn từ đầu!</text>
+
+            <!-- Group 2: Hardware MODALIAS (=m auto-loaded by udevd) -->
+            <rect x="318" y="22" width="304" height="246" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+            <rect x="332" y="34" width="276" height="25" rx="5" fill="#0284c7"/>
+            <text x="342" y="51" font-size="11" font-weight="800" fill="#ffffff">CƠ CHẾ 2: TỰ NẠP QUA MODALIAS (=m)</text>
+            <text x="334" y="78" font-size="11.5" font-weight="700" fill="#0c4a6e">Kernel phát uevent → `udevd` tự nạp `.ko.xz`</text>
+            <text x="334" y="96" font-size="10.8" fill="#0369a1">(Khớp bảng `/lib/modules/.../modules.alias`)</text>
+
+            <rect x="334" y="110" width="272" height="66" rx="7" fill="#ffffff" stroke="#38bdf8" stroke-width="1.4"/>
+            <text x="346" y="129" font-size="11.3" font-weight="800" fill="#0369a1">1. Từ Device Tree (`of:N*T*C...`):</text>
+            <text x="346" y="146" font-size="11" fill="#334155">• `ovti,ov5647` → tự nạp `ov5647.ko.xz`</text>
+            <text x="346" y="162" font-size="11" fill="#334155">• `brcm,bcm2835-unicam` → `bcm2835-unicam`</text>
+
+            <rect x="334" y="184" width="272" height="68" rx="7" fill="#ffffff" stroke="#38bdf8" stroke-width="1.4"/>
+            <text x="346" y="203" font-size="11.3" font-weight="800" fill="#0369a1">2. Từ VCHIQ Platform (`platform:...`):</text>
+            <text x="346" y="220" font-size="11" fill="#334155">• `platform:bcm2835-isp` → `bcm2835-isp`</text>
+            <text x="346" y="236" font-size="11" fill="#334155">• `platform:bcm2835-codec` → `bcm2835-codec`</text>
+
+            <!-- Group 3: Pure User-space Chardev (=m WITHOUT MODALIAS -> i2c-dev!) -->
+            <rect x="640" y="22" width="280" height="246" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+            <rect x="654" y="34" width="252" height="25" rx="5" fill="#d97706"/>
+            <text x="664" y="51" font-size="11" font-weight="800" fill="#ffffff">CƠ CHẾ 3: MODULE KHÔNG MODALIAS!</text>
+            <text x="656" y="78" font-size="11.5" font-weight="800" fill="#92400e">Thủ phạm: `i2c-dev.ko.xz` (CONFIG=m)</text>
+            <text x="656" y="96" font-size="10.8" fill="#b45309">Tạo cổng `/dev/i2c-10` cho tool `i2cdetect`</text>
+
+            <rect x="656" y="110" width="248" height="72" rx="7" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="668" y="130" font-size="11" fill="#334155">• Trong Kernel, `ov5647.ko` gọi thẳng</text>
+            <text x="668" y="146" font-size="11" fill="#334155">  RAM `i2c_adapter` (không cần /dev/i2c!).</text>
+            <text x="668" y="164" font-size="11" font-weight="700" fill="#b91c1c">• Không gắn chip DTB → udevd BỎ QUA!</text>
+
+            <text x="656" y="204" font-size="10.8" font-weight="700" fill="#78350f">🛠️ Khóa tự động vĩnh viễn bằng 2 lớp:</text>
+            <text x="656" y="222" font-size="10.8" fill="#78350f">1. `/etc/modules-load.d/i2c-dev.conf`</text>
+            <text x="656" y="238" font-size="10.8" fill="#78350f">   (`KERNEL_MODULE_AUTOLOAD += "i2c-dev"`)</text>
+            <text x="656" y="254" font-size="10.8" fill="#78350f">2. Đổi `CONFIG_I2C_CHARDEV=y` trong `.cfg`</text>
+
+            <!-- Bottom Summary Strip -->
+            <rect x="20" y="284" width="900" height="58" rx="8" fill="#0f172a"/>
+            <text x="38" y="307" font-size="12" font-weight="800" fill="#38bdf8">💡 BÀI HỌC XƯƠNG MÁU KHI LÀM YOCTO BSP (KHÁC HẲN RASPBERRY PI OS):</text>
+            <text x="38" y="327" font-size="11.2" fill="#e2e8f0">Trên Raspberry Pi OS, tool `raspi-config` lén ghi sẵn chữ `i2c-dev` vào `/etc/modules-load.d/` nên nhiều người không biết sự tồn tại của nó. Khi tự dựng Yocto từ gốc, mọi module giao tiếp User-space thuần túy (`i2c-dev`, `spidev`, `uinput`...) đều phải khai báo vào `KERNEL_MODULE_AUTOLOAD` hoặc ép `=y`!</text>
+          </svg>
+          <div class="diagram-caption">Hình 2.1 — Phân biệt 3 cơ chế nạp Kernel Module trên bản build `Linux 6.6.63-v8` và lời giải dứt điểm cho `i2c-dev`</div>
+        </div>
+
+        <!-- THEORY 2: MEDIA CONTROLLER GRAPH & DEVICE_CAPS TRAP -->
+        <h3 id="s2-theory-mc">🧠 Lý Thuyết Cấu Trúc 2: Đồ Thị <code>Media Controller</code> (<code>Entity · Pad · Link</code>) &amp; Cái Bẫy Kinh Điển <code>capabilities</code> vs <code>device_caps</code></h3>
+        <p>
+          Trên các hệ thống Camera nhúng cũ (như USB Webcam UVC đơn giản), 1 file <code>/dev/video0</code> ôm trọn mọi thứ. Nhưng trên SoC hiện đại (RPi, NXP i.MX8, Qualcomm, TI), tuyến hình ảnh là một <strong>dây chuyền lắp ráp gồm nhiều con chip nối nhau</strong>, nên Linux tách thành 2 API phối hợp chặt chẽ:
+        </p>
+        <ul>
+          <li><strong><code>Media Controller API</code> (<code>/dev/media0..3</code>):</strong> Quản lý <strong>Sơ đồ nối dây nội bộ</strong> giữa các khối phần cứng (gọi là <strong>Entity</strong>), các chân cắm vào/ra của từng khối (gọi là <strong>Pad</strong>: <code>SINK</code> nhận vào, <code>SOURCE</code> phát ra) và sợi dây nối giữa 2 Pad (gọi là <strong>Link</strong>).</li>
+          <li><strong><code>V4L2 API</code> (<code>/dev/video*</code> &amp; <code>/dev/v4l-subdev*</code>):</strong> Quản lý <strong>Bộ đệm DMA (<code>videobuf2</code>)</strong> tại điểm cuối đường ống và cấu hình thông số chi tiết trên từng khối.</li>
+        </ul>
+
+        <!-- INLINE SVG 2.2: MEDIA0 TOPOLOGY & DEVICE_CAPS VS CAPABILITIES -->
+        <div class="diagram-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 325" width="940" height="325" font-family="Inter, Segoe UI, sans-serif">
+            <defs>
+              <marker id="s2Indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4f46e5"/>
+              </marker>
+            </defs>
+
+            <rect x="0" y="0" width="940" height="325" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+
+            <!-- Left Box: /dev/media0 Topology -->
+            <rect x="20" y="20" width="525" height="285" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6"/>
+            <text x="36" y="44" font-size="12" font-weight="800" fill="#312e81">ĐỒ THỊ BÊN TRONG /dev/media0 (Driver: unicam)</text>
+
+            <!-- Entity 1: ov5647 10-0036 -->
+            <rect x="36" y="66" width="205" height="128" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+            <text x="48" y="88" font-size="12" font-weight="800" fill="#065f46">Entity: "ov5647 10-0036"</text>
+            <text x="48" y="106" font-size="10.8" fill="#475569">Loại: V4L2 Sub-device</text>
+            <text x="48" y="123" font-size="11" font-weight="700" fill="#0369a1">Node: /dev/v4l-subdev0</text>
+            <text x="48" y="143" font-size="10.6" fill="#334155">Giữ thanh ghi Phơi sáng, Gain,</text>
+            <text x="48" y="158" font-size="10.6" fill="#334155">chế độ phân giải Bayer 10-bit</text>
+            <text x="48" y="175" font-size="10.6" font-weight="700" fill="#059669">(SGBRG10_1X10)</text>
+
+            <!-- Source Pad 0 -->
+            <rect x="225" y="114" width="32" height="30" rx="5" fill="#059669"/>
+            <text x="231" y="133" font-size="10" font-weight="800" fill="#ffffff">P0</text>
+
+            <!-- Sink Pad 0 on unicam-image -->
+            <rect x="308" y="88" width="32" height="30" rx="5" fill="#0284c7"/>
+            <text x="314" y="107" font-size="10" font-weight="800" fill="#ffffff">P0</text>
+
+            <!-- Entity 2: unicam-image -->
+            <rect x="326" y="62" width="202" height="106" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+            <text x="346" y="84" font-size="12" font-weight="800" fill="#0369a1">Entity: "unicam-image"</text>
+            <text x="346" y="102" font-size="11" font-weight="700" fill="#0f172a">Node: /dev/video0</text>
+            <text x="346" y="120" font-size="10.6" fill="#334155">DMA Engine ghi khung ảnh</text>
+            <text x="346" y="136" font-size="10.6" fill="#334155">Raw Bayer vào CMA DRAM</text>
+            <text x="346" y="153" font-size="10.4" font-weight="700" fill="#4f46e5">Caps: VIDEO_CAPTURE | IO_MC</text>
+
+            <!-- Entity 3: unicam-embedded -->
+            <rect x="326" y="182" width="202" height="92" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+            <text x="342" y="204" font-size="11.5" font-weight="700" fill="#334155">Entity: "unicam-embedded"</text>
+            <text x="342" y="222" font-size="11" font-weight="700" fill="#475569">Node: /dev/video1</text>
+            <text x="342" y="240" font-size="10.5" fill="#64748b">Chỉ thu dòng Metadata thanh ghi</text>
+            <text x="342" y="257" font-size="10.4" font-weight="700" fill="#64748b">Caps: META_CAPTURE (Không có ảnh!)</text>
+
+            <!-- MC Link Arrow -->
+            <path d="M 257 129 L 282 129 L 282 103 L 306 103" fill="none" stroke="#4f46e5" stroke-width="2.4" marker-end="url(#s2Indigo)"/>
+            <rect x="44" y="216" width="266" height="68" rx="7" fill="#e0e7ff" stroke="#818cf8" stroke-width="1.2"/>
+            <text x="56" y="236" font-size="11" font-weight="800" fill="#312e81">MC Link: [ENABLED, IMMUTABLE]</text>
+            <text x="56" y="254" font-size="10.6" fill="#3730a3">⚠ Luật khớp cỡ ống (Công đoạn 3):</text>
+            <text x="56" y="270" font-size="10.5" fill="#3730a3">Độ phân giải trên P0 Sensor PHẢI KHỚP P0 video0!</text>
+
+            <!-- Right Box: V4L2_CAP_DEVICE_CAPS Interview Trap -->
+            <rect x="565" y="20" width="355" height="285" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="582" y="44" font-size="12" font-weight="800" fill="#92400e">⚠️ BẪY CODE C V4L2: capabilities vs device_caps</text>
+            <text x="582" y="65" font-size="11" fill="#78350f">Khi gọi `ioctl(fd, VIDIOC_QUERYCAP, &amp;cap)` trên</text>
+            <text x="582" y="81" font-size="11" fill="#78350f">`/dev/video1` (unicam-embedded), struct trả về 2 biến:</text>
+
+            <rect x="582" y="96" width="320" height="78" rx="7" fill="#fee2e2" stroke="#ef4444" stroke-width="1.4"/>
+            <text x="594" y="116" font-size="11.3" font-weight="800" fill="#b91c1c">❌ cap.capabilities (SAI NẾU DÙNG TRỰC TIẾP!)</text>
+            <text x="594" y="135" font-size="10.8" fill="#7f1d1d">Chứa TỔNG HỢP tính năng của cả cụm phần cứng:</text>
+            <text x="594" y="151" font-size="10.6" font-weight="700" fill="#991b1b">VIDEO_CAPTURE | META_CAPTURE | DEVICE_CAPS</text>
+            <text x="594" y="166" font-size="10.4" fill="#7f1d1d">→ Code non kinh nghiệm sẽ tưởng `/dev/video1` là Camera!</text>
+
+            <rect x="582" y="188" width="320" height="98" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+            <text x="594" y="208" font-size="11.3" font-weight="800" fill="#14532d">✅ cap.device_caps (CHUẨN KERNEL HIỆN ĐẠI)</text>
+            <text x="594" y="227" font-size="10.8" fill="#166534">Chỉ chứa đúng tính năng của RIÊNG node đang mở:</text>
+            <text x="594" y="244" font-size="10.8" font-weight="700" fill="#15803d">• Mở /dev/video0 → device_caps = VIDEO_CAPTURE</text>
+            <text x="594" y="260" font-size="10.8" font-weight="700" fill="#15803d">• Mở /dev/video1 → device_caps = META_CAPTURE</text>
+            <text x="594" y="276" font-size="10.8" font-weight="700" fill="#15803d">• Mở /dev/video11 → device_caps = VIDEO_M2M_MPLANE</text>
+          </svg>
+          <div class="diagram-caption">Hình 2.2 — Cấu trúc thực thể bên trong `/dev/media0` và quy tắc bắt buộc đọc `cap.device_caps` khi lập trình C với V4L2</div>
+        </div>
+
+        <!-- CODE WALKTHROUGH: 01_v4l2_inspector.c -->
+        <h3 id="s2-code-walk">💻 Giải Phẫu Công Cụ C Tự Viết Đầu Tiên: <code>src/01_v4l2_inspector.c</code></h3>
+        <p>
+          Đúng định hướng <em>"không phụ thuộc mù quáng vào lệnh hệ thống có sẵn, hiểu tận gốc System Call bên dưới"</em>, tôi đã viết sẵn tệp <code>src/01_v4l2_inspector.c</code> (chỉ dùng duy nhất 2 header chuẩn của Linux Kernel UAPI là <code>&lt;linux/videodev2.h&gt;</code> và <code>&lt;linux/media.h&gt;</code>, <strong>0 thư viện ngoài</strong>). Chương trình thực hiện 2 kỹ thuật cốt lõi:
+        </p>
+        <ol>
+          <li><strong>Quét &amp; Phân loại <code>/dev/video0..35</code>:</strong> Mở từng node với <code>O_RDONLY | O_NONBLOCK</code>, gọi <code>ioctl(fd, VIDIOC_QUERYCAP, &amp;cap)</code>, trích xuất chuẩn xác <code>cap.device_caps</code> để phân loại tự động đâu là cổng thu <code>CSI-CAPTURE(MC)</code> (<code>/dev/video0</code>), đâu là chip nén/giải nén <code>M2M-CODEC/ISP</code> (<code>/dev/video10, 11, 12</code>), đâu là ngõ vào <code>M2M-OUTPUT(IN)</code> (<code>/dev/video13</code>) và đâu là cổng thống kê <code>META-CAPTURE(3A)</code> (<code>/dev/video1, 16</code>), kèm liệt kê mã màu FourCC (<code>VIDIOC_ENUM_FMT</code>).</li>
+          <li><strong>Quét Đồ thị <code>/dev/media0..7</code> bằng Kỹ thuật <code>MEDIA_IOC_G_TOPOLOGY</code> 2 Pha (Two-Pass Allocation):</strong>
+            <ul>
+              <li><em>Pha 1:</em> Truyền struct <code>media_v2_topology</code> rỗng xuống Kernel để hỏi số lượng <code>num_entities</code>, <code>num_pads</code>, <code>num_links</code> thực tế.</li>
+              <li><em>Pha 2:</em> Cấp phát động <code>calloc()</code> đúng kích thước mảng trên Heap, gán con trỏ vào <code>ptr_entities / ptr_pads / ptr_links</code> rồi gọi <code>ioctl(MEDIA_IOC_G_TOPOLOGY)</code> lần 2 để Kernel điền toàn bộ danh sách thực thể và đường link nối <code>"ov5647 10-0036":pad0 --&gt; "unicam-image":pad0 [ENABLED, IMMUTABLE]</code>!</li>
+            </ul>
+          </li>
+        </ol>
+
+        <!-- STEP-BY-STEP PRACTICAL EXECUTION FOR STAGE 2 -->
+        <h3 id="s2-steps">🛠️ Hướng Dẫn Thực Hành Từ A → Z (Công Đoạn 2)</h3>
+
+        <p><strong>Việc 2.1 — Khóa tự động nạp <code>i2c-dev</code> ngay trên Pi 3B+ &amp; Cập nhật Kernel Layer trên Yocto Host:</strong></p>
+        <p>
+          <strong>Bước A (Áp dụng tức thì trên Raspberry Pi 3B+ đang chạy):</strong> Tạo tệp cấu hình cho <code>systemd-modules-load.service</code> rồi <code>reboot</code> thử để xác nhận từ nay khởi động lên là có sẵn <code>/dev/i2c-10</code> ngay lập tức:
+        </p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy trực tiếp trên Raspberry Pi 3B+)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>echo "i2c-dev" &gt; /etc/modules-load.d/i2c.conf
+sync &amp;&amp; reboot
+
+# (Sau khi Pi khởi động lại, KHÔNG gõ modprobe nữa mà kiểm tra ngay:)
+ls -l /dev/i2c-10 &amp;&amp; i2cdetect -y 10</pre>
+        </div>
+
+        <p>
+          <strong>Bước B (Khóa cứng vĩnh viễn vào Custom Layer <code>meta-rpi3-smartcam</code> trên máy Linux Host):</strong> Đồng bộ tệp <code>linux-raspberrypi_%.bbappend</code> và mảnh cấu hình <code>camera-v4l2.cfg</code> (đã tạo sẵn trong thư mục <code>d:\ITV\V4L2\yocto\meta-rpi3-smartcam\recipes-kernel\linux\</code>) sang máy build Yocto của bạn:
+        </p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy trên máy Linux Host: /home/lamnt/yocto-v4l2)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>mkdir -p /home/lamnt/yocto-v4l2/meta-rpi3-smartcam/recipes-kernel/linux/files
+
+cat &lt;&lt; 'EOF' &gt; /home/lamnt/yocto-v4l2/meta-rpi3-smartcam/recipes-kernel/linux/linux-raspberrypi_%.bbappend
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+
+SRC_URI:append = " file://camera-v4l2.cfg"
+
+# Tự động sinh /etc/modules-load.d/i2c-dev.conf trong RootFS
+KERNEL_MODULE_AUTOLOAD:append = " i2c-dev"
+EOF
+
+cat &lt;&lt; 'EOF' &gt; /home/lamnt/yocto-v4l2/meta-rpi3-smartcam/recipes-kernel/linux/files/camera-v4l2.cfg
+CONFIG_I2C=y
+CONFIG_I2C_BCM2835=y
+CONFIG_I2C_CHARDEV=y
+CONFIG_I2C_MUX=m
+CONFIG_I2C_MUX_PINCTRL=m
+CONFIG_MEDIA_SUPPORT=m
+CONFIG_MEDIA_CAMERA_SUPPORT=y
+CONFIG_MEDIA_CONTROLLER=y
+CONFIG_VIDEO_DEV=m
+CONFIG_VIDEO_V4L2_SUBDEV_API=y
+CONFIG_DMA_CMA=y
+CONFIG_VIDEOBUF2_DMA_CONTIG=m
+CONFIG_VIDEO_BCM2835_UNICAM=m
+CONFIG_VIDEO_OV5647=m
+CONFIG_BCM2835_VCHIQ=y
+CONFIG_VIDEO_BCM2835_ISP=m
+CONFIG_VIDEO_BCM2835_CODEC=m
+EOF</pre>
+        </div>
+
+        <p><strong>Việc 2.2 — Đóng gói Recipe C riêng <code>v4l2-labs_1.0.bb</code>, Build riêng Recipe (~5 giây) &amp; Đẩy sang Pi 3B+:</strong></p>
+        <p>
+          Đây chính là kỹ năng Yocto thực chiến cực kỳ quan trọng: <strong>tự viết Recipe biên dịch mã nguồn C của riêng mình và chỉ gọi <code>bitbake v4l2-labs</code></strong> (BitBake tự dùng trình biên dịch chéo <code>aarch64-poky-linux-gcc 13.5.0</code> khớp tuyệt đối với <code>glibc</code> và Kernel Headers của Pi 3B+, build xong chỉ trong vài giây!):
+        </p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy trên máy Linux Host: Tạo recipe v4l2-labs, build riêng &amp; scp sang Pi)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>mkdir -p /home/lamnt/yocto-v4l2/meta-rpi3-smartcam/recipes-multimedia/v4l2-labs/files
+
+# 1. Copy file mã nguồn d:\ITV\V4L2\src\01_v4l2_inspector.c vào thư mục files/ ở trên,
+#    và tạo file recipe v4l2-labs_1.0.bb:
+cat &lt;&lt; 'EOF' &gt; /home/lamnt/yocto-v4l2/meta-rpi3-smartcam/recipes-multimedia/v4l2-labs/v4l2-labs_1.0.bb
+SUMMARY = "RPi3-SmartCam Custom C/C++ V4L2 &amp; Media Controller Lab Tools"
+LICENSE = "MIT"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
+
+SRC_URI = "file://01_v4l2_inspector.c"
+S = "${WORKDIR}"
+
+do_compile() {
+    ${CC} ${CFLAGS} ${LDFLAGS} -Wall -Wextra -Werror -O2 \
+        ${WORKDIR}/01_v4l2_inspector.c -o ${B}/v4l2_inspector
+}
+
+do_install() {
+    install -d ${D}${bindir}
+    install -m 0755 ${B}/v4l2_inspector ${D}${bindir}/v4l2_inspector
+}
+EOF
+
+# 2. Chỉ build RIÊNG gói v4l2-labs (chỉ mất ~5 giây!)
+cd /home/lamnt/yocto-v4l2
+source poky/oe-init-build-env build
+bitbake v4l2-labs
+
+# 3. Tìm file nhị phân ARM64 vừa build xong và bắn nóng sang /usr/bin/ của Pi 3B+:
+BIN_FILE=$(find tmp/work/ -path "*/v4l2-labs/*/image/usr/bin/v4l2_inspector" | head -n 1)
+ls -lh "$BIN_FILE"
+scp "$BIN_FILE" root@&lt;IP_PI3&gt;:/usr/bin/v4l2_inspector</pre>
+        </div>
+        <div class="callout">
+          <div class="callout-title">⚡ Mẹo Biên Dịch Nhanh 0.2 Giây Khi Đang Sửa Code Nóng</div>
+          <p>
+            Ngoài cách chuẩn qua <code>bitbake v4l2-labs</code> ở trên (và thêm <code>v4l2-labs</code> vào <code>IMAGE_INSTALL</code> của <code>v4l2-image.bb</code>), nếu máy Linux Host của bạn có sẵn gói <code>gcc-aarch64-linux-gnu</code>, bạn cũng có thể biên dịch trực tiếp trong tích tắc bằng lệnh:
+            <code>aarch64-linux-gnu-gcc -Wall -Wextra -Werror -O2 01_v4l2_inspector.c -o v4l2_inspector</code>.
+          </p>
+        </div>
+
+        <p><strong>Việc 2.3 — Chạy <code>v4l2_inspector</code>, Soi Cây Thiết Bị &amp; Xuất Đồ Thị Media Graph (<code>.dot</code>):</strong></p>
+        <p>
+          Đăng nhập vào Raspberry Pi 3B+ và chạy bộ lệnh kiểm tra toàn diện tầng Kernel V4L2 (hoặc chạy script tự động <code>sh 02_export_media_graph.sh</code> đã tạo trong thư mục <code>scripts/</code>):
+        </p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy trực tiếp trên Raspberry Pi 3B+)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre># 1. Kiểm tra đủ 4 nhóm Kernel Module V4L2 đã tự động nạp vào nhân:
+lsmod | grep -E "ov5647|bcm2835_unicam|bcm2835_isp|bcm2835_codec|videobuf2"
+
+# 2. Chạy chính công cụ C bạn vừa biên dịch để giải phẫu toàn bộ /dev/video* và /dev/media*!
+v4l2_inspector
+
+# 3. Đối chiếu với công cụ chuẩn của hệ thống và xuất file đồ thị Graphviz (.dot):
+v4l2-ctl --list-devices
+media-ctl -d /dev/media0 -p
+media-ctl -d /dev/media0 --print-dot &gt; /tmp/media0.dot &amp;&amp; cat /tmp/media0.dot</pre>
+        </div>
+
+        <!-- TEST GATE 2 -->
+        <h3 id="s2-gate">🧪 Cổng Kiểm Thử 2 (Test Gate 2) — Nghiệm Thu Kernel Drivers, Media Graph &amp; Tool C <code>v4l2_inspector</code></h3>
+        <p><strong>Tick chọn đủ 4 tiêu chí nghiệm thu dưới đây trên bo mạch Pi 3B+ trước khi mở khóa sang Công đoạn 3 (Hút luồng ảnh thật từ phần cứng!):</strong></p>
+        <ul class="checklist" id="gate2-list">
+          <li>
+            <input type="checkbox" id="g2-1" onchange="saveCheck(this)" />
+            <label for="g2-1"><strong>Tự nạp sạch 100% sau khi <code>reboot</code> (Không cần gõ tay <code>modprobe</code>):</strong> Vừa khởi động xong đã có sẵn <code>/dev/i2c-10</code>, và lệnh <code>lsmod</code> hiện đủ cả 4 driver: <code>ov5647</code>, <code>bcm2835_unicam</code>, <code>bcm2835_isp</code>, <code>bcm2835_codec</code>.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="g2-2" onchange="saveCheck(this)" />
+            <label for="g2-2"><strong>Đủ 3 Cụm <code>/dev/video*</code> Cốt Lõi:</strong> Xuất hiện đầy đủ <code>/dev/video0</code> (<code>unicam</code>), <code>/dev/video11</code> (<code>bcm2835-codec-encode</code> nén cứng H.264) và <code>/dev/video13..16</code> (<code>bcm2835-isp</code>).</label>
+          </li>
+          <li>
+            <input type="checkbox" id="g2-3" onchange="saveCheck(this)" />
+            <label for="g2-3"><strong>Tool C tự viết <code>v4l2_inspector</code> chạy mượt không lỗi:</strong> Phân loại chính xác <code>CSI-CAPTURE(MC)</code> cho <code>/dev/video0</code> (nhờ đọc <code>cap.device_caps</code> + cờ <code>[IO_MC]</code>) và in rõ đường nối <code>MC Data Link: "ov5647 10-0036":pad0 (SRC) --&gt; "unicam-image":pad0 (SINK) [ENABLED, IMMUTABLE]</code>.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="g2-4" onchange="saveCheck(this)" />
+            <label for="g2-4"><strong>Đã khóa cấu hình Yocto Layer:</strong> Đã thêm <code>linux-raspberrypi_%.bbappend</code> + <code>camera-v4l2.cfg</code> và recipe <code>v4l2-labs_1.0.bb</code> vào <code>meta-rpi3-smartcam</code>.</label>
+          </li>
+        </ul>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tình huống / Câu hỏi thường gặp ở Công đoạn 2</th>
+                <th>Giải thích bản chất kỹ thuật</th>
+                <th>Cách kiểm tra / Xử lý</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Số thứ tự của <code>unicam</code> trên <code>/dev/media*</code> có lúc là <code>/dev/media0</code>, có lúc là <code>/dev/media2</code> hoặc <code>/dev/media3</code>!</td>
+                <td>Cả 3 driver <code>bcm2835-isp</code> (2 instance), <code>bcm2835-codec</code> và <code>bcm2835-unicam</code> đều đăng ký <code>/dev/mediaN</code> song song lúc boot — ai probe xong trước lấy số nhỏ trước!</td>
+                <td>Đó chính là lý do <code>v4l2_inspector</code> và <code>02_export_media_graph.sh</code> quét vòng lặp qua toàn bộ <code>/dev/media0..7</code> để tìm đúng thiết bị có <code>driver='unicam'</code> thay vì đoán mò số <code>0</code>!</td>
+              </tr>
+              <tr>
+                <td>Tại sao <code>/dev/video0</code> có cờ <code>[IO_MC]</code> và liệt kê tới hàng chục mã định dạng Bayer (<code>pGAA</code>, <code>pRAA</code>, <code>GB10</code>...)?</td>
+                <td>Khi <code>ov5647.dtbo</code> bật <code>brcm,media-controller</code>, <code>unicam</code> tách rời khỏi Sensor: tự thân bộ DMA <code>unicam</code> chép được mọi kiểu Bayer, còn thực tế dùng mã nào (<code>pGAA</code> / <code>SGBRG10</code> của <code>OV5647</code>) sẽ do ta khóa ở <strong>Công đoạn 3</strong> qua <code>media-ctl</code>!</td>
+                <td>Hoàn toàn chuẩn xác! Đây là dấu hiệu xác nhận hệ thống đã sẵn sàng 100% cho cả <code>Direct V4L2 Raw Capture</code> lẫn <code>libcamera</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== UPCOMING STAGES PLACEHOLDER ==================== -->
+      <section class="card" id="upcoming">
+        <span class="stage-eyebrow" style="background:var(--bg-subtle);color:var(--fg-muted);">LỘ TRÌNH CUỐN CHIẾU · CẬP NHẬT SAU MỖI TEST GATE</span>
+        <h2 style="margin-top:14px;">Các Công Đoạn Tiếp Theo (Sẽ Mở Khóa &amp; Cập Nhật Vào Guide Này Ngay Khi Pass Gate 2)</h2>
+        <p>
+          Đúng theo phương pháp đi từng bước chắc chắn từ <strong>Driver → Application</strong>, nội dung chi tiết (Lý thuyết cấu trúc + Sơ đồ SVG + Cấu hình + Code C/C++ + Test Gate) của từng công đoạn dưới đây sẽ được nối tiếp trực tiếp vào file HTML này ngay khi bạn hoàn thành <strong>Test Gate 2</strong>:
+        </p>
+        <div class="upcoming-list">
+          <div class="upcoming-item">
+            <strong>🔒 Công đoạn 3: Bring-up CLI Smoke Test</strong>
+            <span>Dùng <code>media-ctl</code> đặt format <code>SGBRG10_1X10/1296x972</code> cho <code>OV5647</code>, hút 150 frames Raw ở <code>30fps</code> qua <code>/dev/video0</code>, test <code>libcamera</code> ISP &amp; test nén cứng H.264 <code>/dev/video11</code>.</span>
+          </div>
+          <div class="upcoming-item">
+            <strong>🔒 Công đoạn 4: Code C Thuần Direct V4L2</strong>
+            <span>Viết <code>02_v4l2_raw_unicam.c</code> gọi trực tiếp <code>open/ioctl/mmap/expbuf/poll</code>, chỉnh phơi sáng thanh ghi <code>OV5647</code> qua <code>/dev/v4l-subdev0</code> &amp; giải mã Bayer <code>GBRG</code> ra ảnh màu <code>.ppm</code>.</span>
+          </div>
+          <div class="upcoming-item">
+            <strong>🔒 Công đoạn 5: Code C++ libcamera &amp; IPA 3A</strong>
+            <span>Viết <code>03_libcamera_dual_3a.cpp</code> tách 2 luồng phần cứng <code>bcm2835-isp</code> &amp; theo dõi thuật toán 3A đọc hồ sơ màu <code>ov5647.json</code> theo thời gian thực.</span>
+          </div>
+          <div class="upcoming-item">
+            <strong>🔒 Công đoạn 6 &amp; 7: App Hoàn Chỉnh &amp; Đóng Gói Recipe</strong>
+            <span>Ghép Zero-Copy HW H.264 Stream Wi-Fi &lt;80ms + Motion Trigger <code>04_smartcam_app.cpp</code>, đo Benchmark và đóng gói <code>rpi3-smartcam_1.0.bb</code> + <code>systemd</code>.</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // Theme toggle with localStorage persistence
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const btn = document.getElementById('themeBtn');
+      if (btn) btn.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+      localStorage.setItem('v4l2_guide_theme', theme);
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+    (function initTheme() {
+      const saved = localStorage.getItem('v4l2_guide_theme');
+      if (saved) applyTheme(saved);
+    })();
+
+    // Font size zoom
+    let currentSize = parseFloat(localStorage.getItem('v4l2_guide_fontsize')) || 15.5;
+    document.body.style.fontSize = currentSize + 'px';
+    function changeFont(delta) {
+      currentSize = Math.min(20, Math.max(13, currentSize + delta * 0.8));
+      document.body.style.fontSize = currentSize + 'px';
+      localStorage.setItem('v4l2_guide_fontsize', currentSize);
+    }
+
+    // Copy code block
+    function copyCode(btn) {
+      const pre = btn.closest('.code-wrap').querySelector('pre');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        const old = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.textContent = old; }, 1600);
+      });
+    }
+
+    // Checklist persistence
+    function saveCheck(cb) {
+      localStorage.setItem('v4l2_chk_' + cb.id, cb.checked ? '1' : '0');
+      cb.closest('li').classList.toggle('checked', cb.checked);
+    }
+    document.querySelectorAll('.checklist input[type="checkbox"]').forEach(cb => {
+      const saved = localStorage.getItem('v4l2_chk_' + cb.id) === '1';
+      cb.checked = saved;
+      cb.closest('li').classList.toggle('checked', saved);
+    });
+
+    // Sidebar active state on click
+    document.querySelectorAll('.sidebar .nav-link:not(.locked)').forEach(link => {
+      link.addEventListener('click', () => {
+        document.querySelectorAll('.sidebar .nav-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
