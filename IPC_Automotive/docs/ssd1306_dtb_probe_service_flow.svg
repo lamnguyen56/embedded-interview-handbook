@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 420" width="1040" height="420" font-family="Inter, Segoe UI, -apple-system, Arial, sans-serif">
+  <defs>
+    <marker id="dBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="dGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="dIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4f46e5"/>
+    </marker>
+    <filter id="dSh" x="-2%" y="-3%" width="104%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="420" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="24" y="31" font-size="12.8" font-weight="800" fill="#0f172a" letter-spacing="0.5">QUY TRÌNH BRING-UP DEVICE TREE OVERLAY (.dts → .dtbo) → KERNEL PROBE (UU @ 0x3C) → SYSTEMD SERVICE HIỂN THỊ P-R-N-D</text>
+
+  <!-- STEP 1: DTS OVERLAY SOURCE -->
+  <g filter="url(#dSh)">
+    <rect x="20" y="50" width="235" height="232" rx="11" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+  </g>
+  <rect x="32" y="62" width="211" height="23" rx="5" fill="#d97706"/>
+  <text x="42" y="78" font-size="10.5" font-weight="800" fill="#ffffff">BƯỚC 1 · VIẾT DEVICE TREE (.dts)</text>
+  <text x="34" y="102" font-size="10.5" font-weight="700" fill="#92400e">ssd1306-ipc-overlay.dts:</text>
+  <rect x="32" y="110" width="211" height="122" rx="6" fill="#1e293b"/>
+  <text x="40" y="128" font-size="10" font-family="JetBrains Mono, monospace" fill="#fbbf24">&amp;i2c1 {</text>
+  <text x="40" y="144" font-size="10" font-family="JetBrains Mono, monospace" fill="#cbd5e1">  status = "okay";</text>
+  <text x="40" y="160" font-size="10" font-family="JetBrains Mono, monospace" fill="#38bdf8">  ssd1306: ssd1306@3c {</text>
+  <text x="40" y="176" font-size="9.6" font-family="JetBrains Mono, monospace" fill="#a7f3d0">    compatible =</text>
+  <text x="40" y="190" font-size="9.6" font-family="JetBrains Mono, monospace" fill="#a7f3d0">      "tnt19,ssd1306";</text>
+  <text x="40" y="205" font-size="10" font-family="JetBrains Mono, monospace" fill="#f8fafc">    reg = &lt;0x3c&gt;;</text>
+  <text x="40" y="219" font-size="10" font-family="JetBrains Mono, monospace" fill="#38bdf8">  };</text>
+  <text x="40" y="230" font-size="10" font-family="JetBrains Mono, monospace" fill="#fbbf24">};</text>
+  <text x="34" y="251" font-size="10.2" fill="#78350f">Biên dịch bằng `dtc` trong Yocto ra</text>
+  <text x="34" y="267" font-size="10.2" font-weight="700" fill="#92400e">`/boot/overlays/ssd1306-ipc.dtbo`</text>
+
+  <line x1="255" y1="166" x2="281" y2="166" stroke="#0284c7" stroke-width="2" marker-end="url(#dBlue)"/>
+
+  <!-- STEP 2: BOOTLOADER MERGE -->
+  <g filter="url(#dSh)">
+    <rect x="283" y="50" width="225" height="232" rx="11" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+  </g>
+  <rect x="295" y="62" width="201" height="23" rx="5" fill="#0284c7"/>
+  <text x="305" y="78" font-size="10.5" font-weight="800" fill="#ffffff">BƯỚC 2 · BOOTLOADER TRỘN DTB</text>
+  <text x="297" y="103" font-size="10.5" fill="#334155">`/boot/config.txt` chứa dòng:</text>
+  <rect x="295" y="111" width="201" height="24" rx="5" fill="#e0f2fe"/>
+  <text x="303" y="127" font-size="10.2" font-family="JetBrains Mono, monospace" font-weight="700" fill="#0369a1">dtoverlay=ssd1306-ipc</text>
+  <text x="297" y="154" font-size="10.4" fill="#334155">• `start.elf` (hoặc `U-Boot` nếu bật</text>
+  <text x="297" y="170" font-size="10.4" fill="#334155">  `RPI_USE_U_BOOT="1"`) vá node</text>
+  <text x="297" y="186" font-size="10.4" fill="#334155">  `ssd1306@3c` vào nhánh `i2c@7e804000`</text>
+  <text x="297" y="202" font-size="10.4" fill="#334155">  của `bcm2710-rpi-3-b-plus.dtb`.</text>
+  <text x="297" y="227" font-size="10.3" font-weight="700" fill="#0c4a6e">• Xuất hiện trên cây sống Linux:</text>
+  <text x="297" y="244" font-size="9.6" font-family="JetBrains Mono, monospace" fill="#0369a1">/proc/device-tree/soc/</text>
+  <text x="297" y="259" font-size="9.6" font-family="JetBrains Mono, monospace" fill="#0369a1">  i2c@7e804000/ssd1306@3c</text>
+
+  <line x1="508" y1="166" x2="534" y2="166" stroke="#059669" stroke-width="2" marker-end="url(#dGreen)"/>
+
+  <!-- STEP 3: KERNEL MATCH & PROBE -->
+  <g filter="url(#dSh)">
+    <rect x="536" y="50" width="238" height="232" rx="11" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  </g>
+  <rect x="548" y="62" width="214" height="23" rx="5" fill="#059669"/>
+  <text x="556" y="78" font-size="10.5" font-weight="800" fill="#ffffff">BƯỚC 3 · KERNEL MATCH &amp; PROBE</text>
+  <text x="548" y="103" font-size="10.4" fill="#064e3b">1. `udevd` thấy chuỗi `"tnt19,ssd1306"`</text>
+  <text x="548" y="119" font-size="10.4" fill="#064e3b">   khớp `of_match_table` → tự nạp</text>
+  <text x="548" y="135" font-size="10.4" font-weight="700" fill="#047857">   module `ssd1306_ipc.ko` (t ≈ 1.1s)!</text>
+  <text x="548" y="157" font-size="10.4" fill="#064e3b">2. `ssd1306_probe()` chạy ngay:</text>
+  <text x="548" y="173" font-size="10.2" fill="#334155">   • Bắn 19 lệnh khởi tạo `0xAE..0xAF`</text>
+  <text x="548" y="189" font-size="10.2" fill="#334155">   • Bật màn chào `"EV-VCU BOOT..."`</text>
+  <text x="548" y="205" font-size="10.2" fill="#334155">   • Khởi tạo `cdev` → `/dev/ssd1306_ipc`</text>
+  <rect x="548" y="220" width="214" height="46" rx="6" fill="#ffffff" stroke="#10b981" stroke-width="1.3"/>
+  <text x="557" y="239" font-size="10.2" font-weight="800" fill="#065f46">✓ Kiểm chứng `i2cdetect -y 1`:</text>
+  <text x="557" y="256" font-size="10" font-family="JetBrains Mono, monospace" fill="#047857">Ô 0x3c đổi từ `3c` → `UU` (In-Use)!</text>
+
+  <line x1="774" y1="166" x2="800" y2="166" stroke="#4f46e5" stroke-width="2" marker-end="url(#dIndigo)"/>
+
+  <!-- STEP 4: USER-SPACE SERVICE -->
+  <g filter="url(#dSh)">
+    <rect x="802" y="50" width="218" height="232" rx="11" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/>
+  </g>
+  <rect x="814" y="62" width="194" height="23" rx="5" fill="#4f46e5"/>
+  <text x="822" y="78" font-size="10.3" font-weight="800" fill="#ffffff">BƯỚC 4 · ipc-oled-hud.service</text>
+  <text x="814" y="103" font-size="10.3" fill="#312e81">• Khởi chạy bởi `systemd` ngay sau</text>
+  <text x="814" y="119" font-size="10.3" fill="#312e81">  khi có `/dev/ssd1306_ipc` &amp; `vcu-core`.</text>
+  <text x="814" y="141" font-size="10.3" fill="#312e81">• `mmap(PROT_READ)` đọc trực tiếp</text>
+  <text x="814" y="157" font-size="10.3" fill="#312e81">  `/dev/shm/vcu_state_shm` (20Hz).</text>
+  <text x="814" y="179" font-size="10.3" fill="#312e81">• Khi tài xế bấm nút đổi số `P/R/N/D`</text>
+  <text x="814" y="195" font-size="10.3" fill="#312e81">  hoặc đạp ga `B10K`, service đẩy</text>
+  <text x="814" y="211" font-size="10.3" fill="#312e81">  bitmap font lớn xuống `/dev/ssd1306_ipc`</text>
+  <rect x="814" y="224" width="194" height="42" rx="6" fill="#312e81"/>
+  <text x="824" y="242" font-size="10" font-weight="800" fill="#fde047">★ ASIL-B BACKUP DISPLAY:</text>
+  <text x="824" y="257" font-size="9.6" fill="#e0e7ff">Tách rời 100% khỏi tiến trình Qt/HDMI!</text>
+
+  <!-- BOTTOM COMPARISON NOTE: U-BOOT VS LINUX KERNEL ON RPI 3B+ -->
+  <rect x="20" y="302" width="1000" height="98" rx="10" fill="#1e293b"/>
+  <text x="36" y="325" font-size="11.6" font-weight="800" fill="#38bdf8">🎓 GÓC NHÌN CHUYÊN GIA: ĐỐI CHIẾU BÀI VIẾT U-BOOT (OPENWRT RPi4) VỚI YOCTO AUTOMOTIVE BSP CỦA CHÚNG TA TRÊN RPi 3B+</text>
+  <text x="36" y="346" font-size="10.8" fill="#e2e8f0">1. Tại sao bài viết phải port `i2c-bcm2835.c` sang U-Boot? Vì tác giả muốn vẽ logo lên OLED ngay ở tầng Bootloader U-Boot (khi Linux Kernel chưa chạy, chưa có API `i2c_master_send`).</text>
+  <text x="36" y="365" font-size="10.8" fill="#e2e8f0">2. Trên hệ thống Automotive Yocto của ta: Nếu chèn thêm U-Boot (`RPI_USE_U_BOOT="1"`) sẽ tốn thêm ~1.5 giây boot (vi phạm mục tiêu NFR-1 Boot &lt; 2s!). Thay vào đó, cho GPU `start.elf`</text>
+  <text x="36" y="384" font-size="10.8" fill="#a7f3d0">   nạp thẳng Linux Kernel + `ssd1306-ipc.dtbo` giúp hàm `ssd1306_probe()` sáng màn hình OLED ở giây thứ ~1.1, vừa dùng chuẩn `i2c_master_send()` của Kernel, vừa tạo `/dev/ssd1306_ipc` cho Service P-R-N-D!</text>
+</svg>

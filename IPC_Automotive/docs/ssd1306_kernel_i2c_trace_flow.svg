@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 590" width="1040" height="590" font-family="Inter, Segoe UI, -apple-system, Arial, sans-serif">
+  <defs>
+    <marker id="kBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="kIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="kTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488"/>
+    </marker>
+    <marker id="kAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="kGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+    <filter id="kSh" x="-2%" y="-3%" width="104%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="590" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="24" y="31" font-size="13" font-weight="800" fill="#0f172a" letter-spacing="0.5">GIẢI PHẪU LUỒNG GỌI HÀM LINUX KERNEL: TỪ ipc-oled-hud.service → ssd1306_ipc.ko → i2c_master_send() → BCM2835 BSC1 → OLED</text>
+
+  <!-- ==================== TIER 1: USER-SPACE (EL0) ==================== -->
+  <g filter="url(#kSh)">
+    <rect x="22" y="46" width="996" height="84" rx="11" fill="#eef2ff" stroke="#6366f1" stroke-width="1.6"/>
+  </g>
+  <rect x="34" y="57" width="175" height="22" rx="5" fill="#4f46e5"/>
+  <text x="43" y="72" font-size="10.5" font-weight="800" fill="#ffffff">1. USER-SPACE (ARM64 EL0)</text>
+
+  <rect x="34" y="85" width="295" height="34" rx="6" fill="#ffffff" stroke="#818cf8" stroke-width="1.3"/>
+  <text x="44" y="106" font-size="11.2" font-weight="700" fill="#1e1b4b">/dev/shm/vcu_state_shm (gear=D, spd=65)</text>
+
+  <line x1="329" y1="102" x2="362" y2="102" stroke="#4f46e5" stroke-width="2" marker-end="url(#kIndigo)"/>
+
+  <rect x="364" y="85" width="305" height="34" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="374" y="106" font-size="11.2" font-weight="800" fill="#312e81">Service 3: ipc-oled-hud.service (mmap RO)</text>
+
+  <line x1="669" y1="102" x2="702" y2="102" stroke="#4f46e5" stroke-width="2" marker-end="url(#kIndigo)"/>
+
+  <rect x="704" y="85" width="298" height="34" rx="6" fill="#1e1b4b"/>
+  <text x="716" y="106" font-size="11.2" font-family="JetBrains Mono, monospace" font-weight="700" fill="#a5b4fc">write(fd, buf, len) → /dev/ssd1306_ipc</text>
+
+  <!-- Syscall Boundary Arrow -->
+  <line x1="853" y1="130" x2="853" y2="156" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#kIndigo)"/>
+  <rect x="655" y="135" width="186" height="18" rx="4" fill="#e0e7ff"/>
+  <text x="664" y="148" font-size="9.8" font-weight="800" fill="#3730a3">System Call Trap (svc #0 → EL1)</text>
+
+  <!-- ==================== TIER 2: CUSTOM KERNEL DRIVER ssd1306_ipc.ko ==================== -->
+  <g filter="url(#kSh)">
+    <rect x="22" y="158" width="996" height="114" rx="11" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  </g>
+  <rect x="34" y="169" width="320" height="22" rx="5" fill="#059669"/>
+  <text x="43" y="184" font-size="10.5" font-weight="800" fill="#ffffff">2. CUSTOM KERNEL MODULE: ssd1306_ipc.ko (EL1)</text>
+  <text x="366" y="184" font-size="10.8" font-weight="700" fill="#065f46">Đóng gói tự động bằng Yocto `inherit module` (ssd1306_driver.c + ssd1306_lib.c)</text>
+
+  <rect x="704" y="198" width="298" height="62" rx="7" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>
+  <text x="716" y="217" font-size="11.2" font-weight="800" fill="#065f46">ssd1306_driver.c :: m_write() / m_ioctl()</text>
+  <text x="716" y="234" font-size="10.3" fill="#334155">• copy_from_user() có kiểm tra biên + mutex_lock</text>
+  <text x="716" y="249" font-size="10.3" fill="#047857">• Phân tích lệnh: `GEAR R`, `clear`, hoặc Frame 1KB</text>
+
+  <line x1="704" y1="229" x2="664" y2="229" stroke="#059669" stroke-width="2" marker-end="url(#kGreen)"/>
+
+  <rect x="352" y="198" width="310" height="62" rx="7" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>
+  <text x="364" y="217" font-size="11.2" font-weight="800" fill="#065f46">ssd1306_lib.c :: ssd1306_write() / burst()</text>
+  <text x="364" y="234" font-size="10.3" font-family="JetBrains Mono, monospace" fill="#0f172a">• Control 0x00 = Lệnh (0xAE, 0x81, 0x21...)</text>
+  <text x="364" y="249" font-size="10.3" font-family="JetBrains Mono, monospace" fill="#0369a1">• Control 0x40 = Dữ liệu Pixel (Font / Icon PRND)</text>
+
+  <line x1="352" y1="229" x2="312" y2="229" stroke="#059669" stroke-width="2" marker-end="url(#kGreen)"/>
+
+  <rect x="34" y="198" width="276" height="62" rx="7" fill="#064e3b"/>
+  <text x="46" y="219" font-size="11.5" font-family="JetBrains Mono, monospace" font-weight="800" fill="#6ee7b7">i2c_master_send(client, buf, n)</text>
+  <text x="46" y="237" font-size="10.2" fill="#d1fae5">API cửa ngõ của Linux I2C Subsystem</text>
+  <text x="46" y="251" font-size="10" font-family="JetBrains Mono, monospace" fill="#a7f3d0">(include/linux/i2c.h)</text>
+
+  <line x1="172" y1="260" x2="172" y2="290" stroke="#0284c7" stroke-width="2.2" marker-end="url(#kBlue)"/>
+
+  <!-- ==================== TIER 3: LINUX KERNEL I2C CORE & BCM2835 BUS DRIVER ==================== -->
+  <g filter="url(#kSh)">
+    <rect x="22" y="292" width="996" height="126" rx="11" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
+  </g>
+  <rect x="34" y="303" width="350" height="22" rx="5" fill="#0284c7"/>
+  <text x="43" y="318" font-size="10.5" font-weight="800" fill="#ffffff">3. TRACE KERNEL I2C CORE → SOС BUS DRIVER (EL1)</text>
+  <text x="396" y="318" font-size="10.8" font-weight="700" fill="#0369a1">Đúng chuỗi hàm trace trong bài viết embeddedlinux.blog trên Kernel 6.6!</text>
+
+  <!-- Step A -->
+  <rect x="34" y="334" width="222" height="70" rx="7" fill="#ffffff" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="44" y="353" font-size="10.8" font-family="JetBrains Mono, monospace" font-weight="800" fill="#0c4a6e">i2c_transfer_buffer_flags()</text>
+  <text x="44" y="370" font-size="10" fill="#334155">Đóng gói `struct i2c_msg`:</text>
+  <text x="44" y="385" font-size="9.8" font-family="JetBrains Mono, monospace" fill="#0369a1">addr = 0x3C, flags = 0 (WRITE)</text>
+  <text x="44" y="398" font-size="9.5" fill="#64748b">drivers/i2c/i2c-core-base.c</text>
+
+  <line x1="256" y1="369" x2="282" y2="369" stroke="#0284c7" stroke-width="2" marker-end="url(#kBlue)"/>
+
+  <!-- Step B -->
+  <rect x="284" y="334" width="212" height="70" rx="7" fill="#ffffff" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="294" y="353" font-size="10.8" font-family="JetBrains Mono, monospace" font-weight="800" fill="#0c4a6e">i2c_transfer() → __i2c_transfer()</text>
+  <text x="294" y="370" font-size="10" fill="#334155">Khóa bus adapter (`i2c_lock_bus`)</text>
+  <text x="294" y="385" font-size="10" fill="#334155">để nhiều thiết bị trên `i2c-1` không</text>
+  <text x="294" y="398" font-size="10" fill="#334155">đè xung SDA/SCL lên nhau.</text>
+
+  <line x1="496" y1="369" x2="522" y2="369" stroke="#0284c7" stroke-width="2" marker-end="url(#kBlue)"/>
+
+  <!-- Step C: Function Pointer -->
+  <rect x="524" y="334" width="218" height="70" rx="7" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+  <text x="534" y="353" font-size="10.8" font-family="JetBrains Mono, monospace" font-weight="800" fill="#92400e">adap-&gt;algo-&gt;master_xfer()</text>
+  <text x="534" y="370" font-size="10" fill="#78350f">Con trỏ hàm đa hình! (Từ Kernel</text>
+  <text x="534" y="384" font-size="10" fill="#78350f">6.12+ thêm alias `.xfer`). Nhảy tới</text>
+  <text x="534" y="398" font-size="10" font-weight="700" fill="#b45309">driver khớp `CONFIG_I2C_BCM2835=y`</text>
+
+  <line x1="742" y1="369" x2="768" y2="369" stroke="#d97706" stroke-width="2" marker-end="url(#kAmber)"/>
+
+  <!-- Step D: i2c-bcm2835.c -->
+  <rect x="770" y="334" width="234" height="70" rx="7" fill="#0f172a"/>
+  <text x="781" y="353" font-size="10.8" font-family="JetBrains Mono, monospace" font-weight="800" fill="#38bdf8">bcm2835_i2c_xfer()</text>
+  <text x="781" y="370" font-size="9.8" font-family="JetBrains Mono, monospace" fill="#cbd5e1">drivers/i2c/busses/i2c-bcm2835.c</text>
+  <text x="781" y="385" font-size="10" fill="#a7f3d0">Ghi thanh ghi cứng BSC1 (`C, S, DLEN,</text>
+  <text x="781" y="398" font-size="10" fill="#a7f3d0">A=0x3C, FIFO`) + Đợi ngắt hoàn tất!</text>
+
+  <line x1="887" y1="404" x2="887" y2="436" stroke="#d97706" stroke-width="2.2" marker-end="url(#kAmber)"/>
+
+  <!-- ==================== TIER 4: HARDWARE BUS I2C1 & SSD1306 GDDRAM ==================== -->
+  <g filter="url(#kSh)">
+    <rect x="22" y="438" width="996" height="134" rx="11" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+  </g>
+  <rect x="34" y="449" width="320" height="22" rx="5" fill="#d97706"/>
+  <text x="43" y="464" font-size="10.5" font-weight="800" fill="#ffffff">4. TẦNG VẬT LÝ: I2C1 (PIN 3/5) → CHIP SSD1306 (0x3C)</text>
+
+  <!-- Wire Frame -->
+  <rect x="524" y="478" width="480" height="80" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="536" y="497" font-size="11" font-weight="800" fill="#92400e">Khung Xung Điện Vật Lý Trên Dây GPIO 2 (SDA1) &amp; GPIO 3 (SCL1 @ 400kHz):</text>
+  <rect x="536" y="507" width="454" height="24" rx="4" fill="#1e293b"/>
+  <text x="546" y="523" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="#fbbf24">[START] [0x3C&lt;&lt;1 | W=0] [ACK] [0x00 Cmd / 0x40 Pixel] [ACK] [Data 0..N] [ACK] [STOP]</text>
+  <text x="536" y="548" font-size="10.2" fill="#475569">• Không đụng chạm tới Camera Lùi `OV5647` (vì Camera nằm riêng trên `/dev/i2c-10` ở GPIO 44/45!)</text>
+
+  <line x1="524" y1="518" x2="486" y2="518" stroke="#d97706" stroke-width="2.2" marker-end="url(#kAmber)"/>
+
+  <!-- OLED Screen GDDRAM Representation -->
+  <rect x="34" y="478" width="450" height="80" rx="8" fill="#090d16" stroke="#38bdf8" stroke-width="1.8"/>
+  <rect x="46" y="488" width="142" height="60" rx="5" fill="#041321" stroke="#0284c7" stroke-width="1.4"/>
+  <text x="56" y="505" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="800" fill="#fde047">EV-VCU READY  78%</text>
+  <text x="56" y="532" font-size="21" font-family="JetBrains Mono, monospace" font-weight="800" fill="#38bdf8">P R N [D]</text>
+  <text x="56" y="544" font-size="8.8" font-family="JetBrains Mono, monospace" fill="#34d399">65 km/h | R:120cm</text>
+
+  <text x="202" y="499" font-size="11.2" font-weight="800" fill="#38bdf8">Màn Hình Phụ OLED SSD1306 (128×64 · GDDRAM 1KB)</text>
+  <text x="202" y="517" font-size="10.3" fill="#cbd5e1">• Chia 8 Pages (Page 0..7) × 128 Cột dọc (8 bit/cột).</text>
+  <text x="202" y="533" font-size="10.3" fill="#cbd5e1">• Hiển thị độc lập P-R-N-D, Tốc độ, Pin &amp; Lỗi MIL:</text>
+  <text x="202" y="549" font-size="10.3" font-weight="700" fill="#34d399">  Sống 100% kể cả khi rút cáp HDMI hoặc sập Qt QML!</text>
+</svg>

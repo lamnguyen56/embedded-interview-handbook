@@ -1,0 +1,38 @@
+# ==============================================================================
+# Yocto 5.0 LTS (scarthgap) — Automotive EV Digital Cockpit (IPC) & VCU
+# Append to: /home/lamnt/yocto-ipc/build/conf/local.conf
+# ==============================================================================
+
+# 1. Tái sử dụng 100% kho tải về & sstate-cache đã có sẵn trên máy Linux Host
+DL_DIR = "/home/lamnt/yocto/downloads"
+SSTATE_DIR = "/home/lamnt/yocto/build/sstate-cache"
+
+# 2. Chấp nhận license cho firmware Wi-Fi BCM43455 & Multimedia codecs trên Pi 3B+
+LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch commercial"
+
+# 3. Phần cứng Raspberry Pi 3B+ 64-bit, systemd và chạy thuần Qt EGLFS KMS/DRM (0% X11/Wayland)
+MACHINE = "raspberrypi3-64"
+INIT_MANAGER = "systemd"
+DISTRO_FEATURES:remove = "x11 wayland"
+DISTRO_FEATURES:append = " opengl pam"
+
+# 4. Kiến trúc DRM/KMS hiện đại, cấp 256MB CMA (DMA Zero-Copy) & 128MB GPU
+VC4GRAPHICS = "1"
+VC4DTBO = "vc4-kms-v3d,cma-256"
+GPU_MEM = "128"
+
+# 5. Giải phóng ARM PL011 (/dev/ttyAMA0) ra chân GPIO 14/15 cho STM32 & tắt getty login trên UART
+ENABLE_UART = "1"
+SERIAL_CONSOLES = ""
+
+# 6. Bật I2C1 @ 400kHz (cho màn OLED SSD1306 @ 0x3C) + Overlay miniuart-bt & ov5647 (Camera Lùi)
+ENABLE_I2C = "1"
+KERNEL_MODULE_AUTOLOAD:append = " i2c-dev i2c-bcm2835"
+RPI_KERNEL_DEVICETREE_OVERLAYS:append = " overlays/ov5647.dtbo overlays/miniuart-bt.dtbo"
+RPI_EXTRA_CONFIG = "\ndtoverlay=miniuart-bt\ndtparam=i2c_arm=on,i2c_arm_baudrate=400000\ncamera_auto_detect=0\ndtoverlay=ov5647\nhdmi_force_hotplug=1\n"
+
+# 7. Bật sẵn plugin GStreamer libcamerasrc cho Camera Lùi ở Công đoạn 6
+PACKAGECONFIG:append:pn-libcamera = " gst"
+
+# 8. Định dạng ảnh thẻ nhớ nén chuẩn kèm bản đồ khối bmap
+IMAGE_FSTYPES = "wic.bz2 wic.bmap"

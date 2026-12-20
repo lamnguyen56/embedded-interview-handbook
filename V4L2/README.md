@@ -37,12 +37,23 @@ V4L2/
 │   ├── 01_test_dts_and_i2c.sh          # Script kiểm chứng Công đoạn 1 (Device Tree & I2C Bus 10)
 │   ├── 02_export_media_graph.sh        # Script kiểm chứng Công đoạn 2 (Xuất đồ thị /dev/media* ra .svg)
 │   ├── 03_cli_smoke_test.sh            # Script kiểm chứng Công đoạn 3 (Test Raw CSI, ISP & HW H.264)
-│   └── 04_laptop_viewer.sh             # Script chạy trên Laptop để xem luồng Video H.264 từ Pi 3B+
+│   ├── 04_test_direct_v4l2.sh          # Script kiểm chứng Công đoạn 4 (Direct V4L2 Raw Bayer & PPM)
+│   ├── 04_laptop_viewer.sh             # Script chạy trên Laptop để xem luồng Video H.264 từ Pi 3B+
+│   ├── 05_test_libcamera_dual_3a.sh    # Script kiểm chứng Công đoạn 5 (Dual-Stream ISP & IPA 3A)
+│   ├── 06_pi_stream_and_record.sh      # Script kiểm chứng Công đoạn 6 (RTP/UDP Wi-Fi + Hộp đen MP4)
+│   ├── 07_benchmark_and_burnin.sh      # Script đo Benchmark HW vs SW & nghiệm thu Công đoạn 7
+│   └── stream_5000.sdp                 # File mô tả SDP mở luồng RTP/UDP cổng 5000 trên VLC/FFplay
 ├── src/
 │   ├── 01_v4l2_inspector.c             # [Công đoạn 2] Quét ioctl QUERYCAP phân loại toàn bộ /dev/video*
 │   ├── 02_v4l2_raw_unicam.c            # [Công đoạn 4] Code C thuần (open/ioctl/mmap/expbuf/poll) bắt Raw Bayer
 │   ├── 03_libcamera_dual_3a.cpp        # [Công đoạn 5] Code C++ libcamera: mở 2 luồng ISP + đọc/khóa IPA 3A
-│   └── 04_smartcam_app.cpp             # [Công đoạn 7] App hoàn chỉnh: Motion Trigger + GStreamer HW H.264
+│   └── 04_smartcam/                    # [Công đoạn 7] Daemon C++17 tách module Header/Source theo tính năng:
+│       ├── smartcam_types.hpp          #   ├─ Cấu hình (SmartCamConfig), Struct dữ liệu & Đọc nhiệt độ SoC
+│       ├── dual_camera_capture.hpp/.cpp#   ├─ Module 1: Thu hình kép ISP (720p + 320x240) + mmap(offset=0) + 3A
+│       ├── motion_detector.hpp/.cpp    #   ├─ Module 2: Trừ nền Luma 320x240 (< 0.3% CPU) + Warm-up 3A 30 frames
+│       ├── h264_stream_engine.hpp/.cpp #   ├─ Module 3: Nén cứng /dev/video11 1 lần -> RTP/UDP + AppSink H.264
+│       ├── event_mp4_recorder.hpp/.cpp #   ├─ Module 4: Vòng đệm Pre-Roll 2s + Đóng gói sự kiện .mp4 (IDR + MOOV)
+│       └── main.cpp                    #   └─ Nhạc trưởng điều phối 4 module chạy 24/7 & bắt SIGTERM an toàn
 ├── systemd/
 │   └── rpi3-smartcam.service           # Unit file tự khởi chạy dịch vụ Camera sau khi boot
 └── docs/
@@ -342,7 +353,7 @@ gst-launch-1.0 -e libcamerasrc ! video/x-raw,format=NV12,width=1280,height=720,f
 **Mục tiêu:** Đóng gói toàn bộ thành quả thành một ứng dụng Embedded C++ tự động hoàn toàn, có bảng số liệu Benchmark thực nghiệm và tự khởi chạy như một thiết bị thương mại khi cắm nguồn.
 
 #### Các đầu việc chi tiết
-- **Việc 7.1 — Tích hợp thuật toán Motion Trigger vào `04_smartcam_app.cpp`:**
+- **Việc 7.1 — Thiết kế kiến trúc tách Module C++17 (`src/04_smartcam/*.hpp` + `*.cpp`):**
   - Phân tích độ biến thiên độ sáng (Luma `Y` plane) trên luồng phụ `320x240` (chỉ duyệt `320 × 240 = 76.800` byte mỗi vài frame → tốn `< 1.5% CPU`).
   - Bình thường hệ thống luôn stream nhẹ về Laptop; ngay khi phát hiện có người/vật thể di chuyển qua vùng giám sát, ứng dụng tự động kích hoạt nhánh lưu clip sự kiện `event_<timestamp>.mp4` trong 15 giây kèm ghi log thông số `3A` & nhiệt độ CPU.
 - **Việc 7.2 — Thực hiện phép đo Benchmark đối chứng (Lưu vào `docs/rpi3_benchmark_notes.md`):**

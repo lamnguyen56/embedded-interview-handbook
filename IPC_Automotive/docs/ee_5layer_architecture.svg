@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 545" width="1040" height="545" font-family="Inter, Segoe UI, -apple-system, Arial, sans-serif">
+  <defs>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488"/>
+    </marker>
+    <marker id="arrIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4f46e5"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+    <filter id="cardSh" x="-2%" y="-3%" width="104%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="545" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="24" y="31" font-size="12.6" font-weight="800" fill="#0f172a" letter-spacing="0.5">KIẾN TRÚC E/E Ô TÔ ĐIỆN 5 TẦNG (STM32F103 ECU ↔ CAN-UART ↔ RPi 3B+ YOCTO: 5 SERVICES + DRIVER SSD1306 + CAM CSI + HDMI)</text>
+
+  <!-- ==================== LEFT ZONE: ZONE / SENSOR ECU (STM32F103C8T6) ==================== -->
+  <g filter="url(#cardSh)">
+    <rect x="20" y="46" width="322" height="476" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+  </g>
+  <rect x="32" y="58" width="298" height="28" rx="6" fill="#d97706"/>
+  <text x="42" y="77" font-size="11.2" font-weight="800" fill="#ffffff">MIỀN 1 &amp; 2: CẢM BIẾN &amp; ZONE ECU (STM32F103)</text>
+
+  <rect x="32" y="98" width="298" height="62" rx="8" fill="#ffffff" stroke="#fbbf24" stroke-width="1.4"/>
+  <text x="43" y="118" font-size="11.6" font-weight="800" fill="#92400e">1. Biến trở B10K (Bàn đạp ga APPS · PA0)</text>
+  <text x="43" y="135" font-size="10.5" fill="#475569">• ADC1_IN0 + DMA (0.15V..3.15V → 0..100% Torque)</text>
+  <text x="43" y="150" font-size="10.3" fill="#dc2626">• Tự chẩn đoán đứt/chập dây → Sinh mã DTC P0463</text>
+
+  <rect x="32" y="168" width="298" height="64" rx="8" fill="#ffffff" stroke="#fbbf24" stroke-width="1.4"/>
+  <text x="43" y="188" font-size="11.6" font-weight="800" fill="#92400e">2. Radar Siêu âm HC-SR04 (TRIG PB7 · ECHO PB6)</text>
+  <text x="43" y="205" font-size="10.5" fill="#475569">• TIM4_CH1 Input Capture (Non-blocking µs, 2..400 cm)</text>
+  <text x="43" y="220" font-size="10.3" fill="#b45309">• Cầu phân áp 1kΩ+2kΩ hạ ECHO 5V → 3.3V an toàn MCU</text>
+
+  <rect x="32" y="240" width="298" height="60" rx="8" fill="#ffffff" stroke="#fbbf24" stroke-width="1.4"/>
+  <text x="43" y="260" font-size="11.6" font-weight="800" fill="#92400e">3. Cụm Nút Bấm Vô Lăng / Yên Ngựa (PB12..PB15)</text>
+  <text x="43" y="277" font-size="10.5" fill="#475569">• BTN1: Start/Stop · BTN2: Số P-R-N-D / Reset Trip</text>
+  <text x="43" y="292" font-size="10.5" fill="#475569">• BTN3: Eco/Normal/Sport &amp; Sạc · Chống dội 20ms</text>
+
+  <rect x="32" y="308" width="298" height="54" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="1.4"/>
+  <text x="43" y="327" font-size="11.6" font-weight="800" fill="#991b1b">4. LED Cảnh Báo Phần Cứng Độc Lập (PC13, PA8)</text>
+  <text x="43" y="344" font-size="10.4" fill="#7f1d1d">• ASIL-B Backup: Nháy khẩn cấp khi &lt;25cm / mất VCU</text>
+
+  <rect x="32" y="372" width="298" height="136" rx="8" fill="#1e293b"/>
+  <text x="44" y="393" font-size="11.6" font-weight="800" fill="#fbbf24">STM32F103 4-Layer AUTOSAR-Lite FW (72MHz)</text>
+  <text x="44" y="412" font-size="10.4" fill="#e2e8f0">• Tầng 1: `bsp_drivers/` (ADC/TIM/UART DMA, IWDG)</text>
+  <text x="44" y="429" font-size="10.4" fill="#e2e8f0">• Tầng 2: `ecu_hal/` (Lọc EMA, Median-3, Debounce)</text>
+  <text x="44" y="446" font-size="10.4" fill="#38bdf8">• Tầng 3: `comm_stack/` ([0xAA 0x55 | ID | DLC | CS])</text>
+  <text x="44" y="463" font-size="10.4" fill="#a7f3d0">• Tầng 4: `app_swc/` (Động lực học EV + SysTick 20Hz)</text>
+  <text x="44" y="483" font-size="10.2" fill="#fde047">• USART1 (PA9 TX / PA10 RX @ 115200 8N1 · 3.3V)</text>
+
+  <!-- ==================== CENTER BUS: DETERMINISTIC CAN-OVER-UART ==================== -->
+  <rect x="356" y="192" width="136" height="168" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="366" y="214" font-size="10.8" font-weight="800" fill="#0369a1">TẦNG 3: VEHICLE BUS</text>
+  <text x="366" y="231" font-size="10.3" font-weight="700" fill="#0c4a6e">UART Mô Phỏng CAN</text>
+  <text x="366" y="249" font-size="10" fill="#334155">• 115200 bps · 3.3V</text>
+  <text x="366" y="265" font-size="10" fill="#334155">• Trở bảo vệ 330Ω</text>
+  <text x="366" y="281" font-size="10" fill="#334155">• Common GND bắt buộc</text>
+  <text x="366" y="299" font-size="10" font-weight="700" fill="#0369a1">TX: 0x0101..0x0F00</text>
+  <text x="366" y="316" font-size="10" font-weight="700" fill="#059669">RX HB: 0x0501 (2Hz)</text>
+  <text x="366" y="335" font-size="9.6" fill="#475569">PL011: /dev/ttyAMA0</text>
+  <text x="366" y="349" font-size="9.6" fill="#475569">(Pin 8 TX / Pin 10 RX)</text>
+
+  <line x1="330" y1="435" x2="354" y2="265" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+  <line x1="492" y1="250" x2="520" y2="250" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+  <line x1="520" y1="300" x2="494" y2="300" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrTeal)"/>
+
+  <!-- ==================== RIGHT ZONE: DOMAIN CONTROLLER (RASPBERRY PI 3B+ YOCTO) ==================== -->
+  <g filter="url(#cardSh)">
+    <rect x="522" y="46" width="498" height="476" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8"/>
+  </g>
+  <rect x="534" y="58" width="474" height="28" rx="6" fill="#0284c7"/>
+  <text x="546" y="77" font-size="11.2" font-weight="800" fill="#ffffff">MIỀN 4 &amp; 5: DOMAIN CONTROLLER (RPi 3B+ YOCTO · 5 SERVICES + CUSTOM DRIVER)</text>
+
+  <!-- Yocto BSP & Custom Kernel Driver Layer -->
+  <rect x="534" y="96" width="474" height="68" rx="8" fill="#0f172a"/>
+  <text x="546" y="116" font-size="11.2" font-weight="800" fill="#38bdf8">Yocto 5.0 LTS (scarthgap) — Layer `meta-rpi3-ipc` (Kernel 6.6 + Device Tree + Driver)</text>
+  <text x="546" y="133" font-size="10.2" fill="#cbd5e1">• Overlays: `miniuart-bt.dtbo` (`ttyAMA0`) + `ov5647.dtbo` (`i2c-10`) + Custom `ssd1306-ipc.dtbo` (`i2c-1 @ 0x3C`)</text>
+  <text x="546" y="150" font-size="10.2" fill="#fde047">• Custom Kernel Module: `ssd1306_ipc.ko` (`i2c_master_send` → `bcm2835_i2c_xfer` → `/dev/ssd1306_ipc`)</text>
+
+  <!-- Left sub-column: Core Daemons -->
+  <rect x="534" y="174" width="228" height="202" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="545" y="194" font-size="11.4" font-weight="800" fill="#0369a1">Tầng Dịch Vụ Lõi (Headless C++17)</text>
+
+  <rect x="544" y="204" width="208" height="44" rx="6" fill="#f1f5f9"/>
+  <text x="552" y="220" font-size="10.4" font-weight="800" fill="#0f172a">1. ipc-can-gateway.service</text>
+  <text x="552" y="235" font-size="9.6" fill="#475569">Đọc/ghi `/dev/ttyAMA0` ↔ Unix Socket</text>
+
+  <rect x="544" y="255" width="208" height="54" rx="6" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
+  <text x="552" y="271" font-size="10.4" font-weight="800" fill="#065f46">2. vcu-core.service (Watchdog 1s)</text>
+  <text x="552" y="286" font-size="9.6" fill="#047857">StateMachine · OBD-II 2-Trip · DTE · NVRAM</text>
+  <text x="552" y="300" font-size="9.6" font-weight="700" fill="#065f46">Xuất `/dev/shm/vcu_state_shm` (SeqLock)</text>
+
+  <rect x="544" y="316" width="208" height="50" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.4"/>
+  <text x="552" y="333" font-size="10.4" font-weight="800" fill="#92400e">3. ipc-oled-hud.service (MỚI!)</text>
+  <text x="552" y="348" font-size="9.6" fill="#78350f">Đọc SHM → Ghi `/dev/ssd1306_ipc` hiển thị</text>
+  <text x="552" y="360" font-size="9.6" font-weight="700" fill="#b45309">số P-R-N-D, Tốc độ &amp; MIL độc lập ASIL-B!</text>
+
+  <!-- Right sub-column: Media & Qt HMI Daemons -->
+  <rect x="774" y="174" width="234" height="202" rx="9" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="785" y="194" font-size="11.4" font-weight="800" fill="#3730a3">Tầng Đa Phương Tiện &amp; Cụm Đồng Hồ</text>
+
+  <rect x="784" y="204" width="214" height="48" rx="6" fill="#ecfeff" stroke="#06b6d4" stroke-width="1.2"/>
+  <text x="792" y="220" font-size="10.4" font-weight="800" fill="#0e7490">4. ipc-rearcam.service (V4L2 CSI)</text>
+  <text x="792" y="235" font-size="9.6" fill="#155e75">Ngủ 0% CPU ở P/N/D · Tự bật Camera</text>
+  <text x="792" y="247" font-size="9.6" fill="#155e75">Lùi `OV5647` ngay khi SHM `gear == R`</text>
+
+  <rect x="784" y="259" width="214" height="107" rx="6" fill="#eef2ff" stroke="#6366f1" stroke-width="1.3"/>
+  <text x="792" y="276" font-size="10.4" font-weight="800" fill="#312e81">5. ipc-hmi-cluster.service (QML)</text>
+  <text x="792" y="292" font-size="9.6" fill="#4338ca">• `mmap(PROT_READ)` đọc SHM Zero-Copy</text>
+  <text x="792" y="307" font-size="9.6" fill="#4338ca">• Boot Sweep 2s + Tell-Tales ISO 2575</text>
+  <text x="792" y="322" font-size="9.6" fill="#4338ca">• 3 Theme: ECO / NORMAL / SPORT</text>
+  <text x="792" y="337" font-size="9.6" fill="#4338ca">• Màn Sạc + Khung Camera Lùi &amp; Radar</text>
+  <text x="792" y="353" font-size="9.6" font-weight="800" fill="#b91c1c">• WarningOverlay đỏ ưu tiên cao nhất</text>
+
+  <!-- Bottom 3 Physical Peripherals on RPi 3B+ -->
+  <rect x="534" y="390" width="150" height="118" rx="9" fill="#090d16" stroke="#f59e0b" stroke-width="1.8"/>
+  <text x="544" y="410" font-size="10.5" font-weight="800" fill="#fbbf24">OLED SSD1306 (I2C1)</text>
+  <text x="544" y="425" font-size="9.5" fill="#cbd5e1">Pin 3 SDA / Pin 5 SCL</text>
+  <text x="544" y="440" font-size="9.5" fill="#38bdf8">Addr: 0x3C (`UU`)</text>
+  <rect x="544" y="450" width="130" height="46" rx="4" fill="#041321" stroke="#0284c7"/>
+  <text x="552" y="466" font-size="8.8" font-family="JetBrains Mono, monospace" fill="#fde047">READY | SoC 78%</text>
+  <text x="552" y="487" font-size="15" font-family="JetBrains Mono, monospace" font-weight="800" fill="#38bdf8">P R N [D]</text>
+
+  <rect x="696" y="390" width="150" height="118" rx="9" fill="#ecfdf5" stroke="#0d9488" stroke-width="1.6"/>
+  <text x="706" y="410" font-size="10.5" font-weight="800" fill="#0f766e">Camera Pi (OV5647)</text>
+  <text x="706" y="427" font-size="9.6" fill="#115e59">• Cáp dẹt CSI 15-pin</text>
+  <text x="706" y="443" font-size="9.6" fill="#115e59">• Bus riêng `/dev/i2c-10`</text>
+  <text x="706" y="459" font-size="9.6" fill="#115e59">  (0x36 — Không đụng</text>
+  <text x="706" y="474" font-size="9.6" fill="#115e59">  bus I2C1 của OLED!)</text>
+  <text x="706" y="493" font-size="9.6" font-weight="700" fill="#065f46">• Lồng vạch HC-SR04</text>
+
+  <rect x="858" y="390" width="150" height="118" rx="9" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6"/>
+  <text x="868" y="410" font-size="10.5" font-weight="800" fill="#3730a3">Màn Hình Chính HDMI</text>
+  <text x="868" y="427" font-size="9.6" fill="#312e81">• Render thẳng `EGLFS`</text>
+  <text x="868" y="443" font-size="9.6" fill="#312e81">  (`vc4-kms-v3d` GBM)</text>
+  <text x="868" y="459" font-size="9.6" fill="#312e81">• 0% X11 / Wayland</text>
+  <text x="868" y="475" font-size="9.6" fill="#312e81">• 1280×720 @ 60 FPS</text>
+  <text x="868" y="493" font-size="9.6" font-weight="700" fill="#4338ca">• Điều khiển nút vật lý</text>
+
+  <line x1="609" y1="366" x2="609" y2="388" stroke="#d97706" stroke-width="2" marker-end="url(#arrAmber)"/>
+  <line x1="795" y1="252" x2="771" y2="388" stroke="#0d9488" stroke-width="1.8" marker-end="url(#arrTeal)"/>
+  <line x1="933" y1="366" x2="933" y2="388" stroke="#4f46e5" stroke-width="2" marker-end="url(#arrIndigo)"/>
+</svg>

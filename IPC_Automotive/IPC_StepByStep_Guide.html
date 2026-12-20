@@ -1,0 +1,2475 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EV-Cockpit &amp; VCU (RPi3B+ Yocto · STM32F103 · Qt EGLFS · CameraPi) — Step-by-Step Master Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #eaf0f8;
+      --bg-hover: #dde7f5;
+      --fg: #0f172a;
+      --fg-sec: #334155;
+      --fg-muted: #64748b;
+      --border: #d8e2ef;
+      --border-strong: #bfd0e6;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-soft: #e0f2fe;
+      --teal: #0d9488;
+      --teal-soft: #ccfbf1;
+      --indigo: #4f46e5;
+      --indigo-soft: #e0e7ff;
+      --success: #059669;
+      --success-soft: #d1fae5;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --code-bg: #0c1524;
+      --code-hdr: #152238;
+      --code-fg: #e2e8f0;
+      --sidebar-w: 320px;
+      --hdr-h: 64px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --base-size: 15.5px;
+      --shadow: 0 6px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b111d;
+      --bg-card: #121b2b;
+      --bg-subtle: #19253a;
+      --bg-hover: #21324d;
+      --fg: #e5edf8;
+      --fg-sec: #cbd5e1;
+      --fg-muted: #94a3b8;
+      --border: #23324a;
+      --border-strong: #324769;
+      --primary: #38bdf8;
+      --primary-dark: #7dd3fc;
+      --primary-soft: rgba(56, 189, 248, 0.14);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.14);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.15);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.15);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --code-bg: #070d17;
+      --code-hdr: #0e1829;
+      --code-fg: #e2e8f0;
+      --shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: var(--base-size);
+      line-height: 1.75;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--hdr-h);
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12.5px;
+      letter-spacing: 0.6px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .brand-title { font-weight: 700; font-size: 16.5px; color: var(--fg); }
+    .brand-sub { font-size: 12.5px; color: var(--fg-muted); margin-left: 6px; }
+    .toolbar { display: flex; align-items: center; gap: 8px; }
+    .btn-tool {
+      background: var(--bg-subtle);
+      color: var(--fg-sec);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-tool:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+
+    /* Main Grid Layout */
+    .layout {
+      max-width: 1500px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 28px;
+      padding: 24px;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      position: sticky;
+      top: calc(var(--hdr-h) + 20px);
+      align-self: start;
+      max-height: calc(100vh - var(--hdr-h) - 40px);
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 14px;
+      box-shadow: var(--shadow);
+    }
+    .nav-group-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      margin: 14px 8px 8px;
+    }
+    .nav-group-title:first-child { margin-top: 2px; }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--fg-sec);
+      font-size: 13.4px;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin: 2px 0;
+      border-left: 3px solid transparent;
+      transition: all 0.15s;
+    }
+    .nav-link:hover { background: var(--bg-subtle); color: var(--fg); }
+    .nav-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-left-color: var(--primary);
+      font-weight: 700;
+    }
+    .nav-link.sub { padding-left: 22px; font-size: 12.6px; }
+    .nav-link.locked { opacity: 0.62; }
+    .pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .pill-active { background: var(--primary-soft); color: var(--primary); }
+    .pill-done { background: var(--success-soft); color: var(--success); }
+    .pill-lock { background: var(--bg-subtle); color: var(--fg-muted); }
+
+    /* Content Area */
+    .content { min-width: 0; display: flex; flex-direction: column; gap: 26px; }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 30px 34px;
+      box-shadow: var(--shadow);
+    }
+    .stage-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    h1 { font-size: 27px; line-height: 1.32; margin: 14px 0 12px; letter-spacing: -0.4px; }
+    h2 {
+      font-size: 21.5px;
+      line-height: 1.35;
+      margin: 0 0 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h3 { font-size: 17.5px; margin: 26px 0 10px; color: var(--fg); }
+    p { margin: 12px 0; color: var(--fg-sec); }
+    ul, ol { margin: 12px 0; padding-left: 24px; color: var(--fg-sec); }
+    li { margin: 7px 0; }
+    strong { color: var(--fg); font-weight: 650; }
+
+    p code, li code, td code, h3 code, label code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--bg-subtle);
+      color: var(--primary-dark);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+    html[data-theme="dark"] p code,
+    html[data-theme="dark"] li code,
+    html[data-theme="dark"] td code,
+    html[data-theme="dark"] label code { color: var(--primary); }
+
+    /* Hardware Spec Grid */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin: 18px 0 8px;
+    }
+    .spec-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px 16px;
+    }
+    .spec-label {
+      font-size: 11.2px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--fg-muted);
+    }
+    .spec-val { font-size: 15px; font-weight: 700; color: var(--fg); margin-top: 4px; }
+    .spec-desc { font-size: 12.5px; color: var(--fg-sec); margin-top: 4px; }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin: 20px 0;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+    }
+    .callout-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--fg);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .callout p, .callout li { color: var(--fg-sec); font-size: 14.5px; margin: 6px 0; }
+    .callout.theory { border-left-color: var(--indigo); background: var(--indigo-soft); }
+    .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+    .callout.danger { border-left-color: var(--danger); background: var(--danger-soft); }
+    .callout.success { border-left-color: var(--success); background: var(--success-soft); }
+
+    /* Diagram Container */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 18px;
+      margin: 22px 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+    html[data-theme="dark"] .diagram-box { background: #f1f5f9; border-color: #334155; }
+    .diagram-box svg, .diagram-box img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .diagram-caption {
+      font-size: 12.8px;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    /* Code Blocks */
+    .code-wrap {
+      margin: 16px 0 22px;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1px solid #24364e;
+      background: var(--code-bg);
+    }
+    .code-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      background: var(--code-hdr);
+      border-bottom: 1px solid #24364e;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .btn-copy {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-copy:hover { background: rgba(255, 255, 255, 0.18); }
+    pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13.2px;
+      line-height: 1.7;
+      color: var(--code-fg);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 18px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; }
+    th, td {
+      text-align: left;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: var(--bg-subtle); color: var(--fg); font-weight: 700; font-size: 12.8px; }
+    tr:hover td { background: rgba(2, 132, 199, 0.03); }
+
+    /* Interactive Checklist */
+    .checklist { list-style: none; padding: 0; margin: 16px 0; }
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: var(--bg-subtle);
+      transition: all 0.15s;
+    }
+    .checklist li.checked { background: var(--success-soft); border-color: var(--success); }
+    .checklist input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--success);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .checklist label { cursor: pointer; flex: 1; font-size: 14.5px; color: var(--fg); }
+
+    /* ==================== INTERACTIVE SIMULATOR STYLES ==================== */
+    .sim-shell {
+      background: #0b1220;
+      color: #e2e8f0;
+      border-radius: 14px;
+      border: 1px solid #233554;
+      padding: 20px;
+      margin: 20px 0;
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.32);
+    }
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 350px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+    .sim-panel {
+      background: #111c30;
+      border: 1px solid #24385b;
+      border-radius: 11px;
+      padding: 15px;
+    }
+    .sim-panel-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: #38bdf8;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sim-btn-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .sim-btn {
+      background: #1a2942;
+      color: #e2e8f0;
+      border: 1px solid #314b75;
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-family: var(--font-sans);
+      font-size: 12.2px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .sim-btn:hover { background: #243a5e; border-color: #38bdf8; }
+    .sim-btn.active { background: #0284c7; border-color: #7dd3fc; color: #ffffff; }
+    .sim-btn.danger { background: #451a1a; border-color: #dc2626; color: #fecaca; }
+    .sim-btn.danger.active { background: #dc2626; color: #fff; }
+    .sim-slider-group { margin: 11px 0; }
+    .sim-slider-lbl {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .sim-slider-lbl span.val { font-family: var(--font-mono); color: #38bdf8; }
+    .sim-slider { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+    .led-row {
+      display: flex;
+      gap: 14px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #1e2f4d;
+      font-size: 11.8px;
+    }
+    .led-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+      background: #334155;
+    }
+    .led-dot.green-on { background: #22c55e; box-shadow: 0 0 9px #22c55e; }
+    .led-dot.red-on { background: #ef4444; box-shadow: 0 0 11px #ef4444; }
+
+    /* Virtual HDMI Cluster Screen */
+    .hdmi-cluster {
+      background: radial-gradient(circle at 50% 25%, #16243d 0%, #070c16 80%);
+      border: 2px solid #334155;
+      border-radius: 14px;
+      padding: 16px 20px;
+      position: relative;
+      min-height: 310px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+    .hdmi-cluster.mode-eco {
+      background: radial-gradient(circle at 50% 25%, #092e26 0%, #060f14 82%);
+      border-color: #10b981;
+    }
+    .hdmi-cluster.mode-sport {
+      background: radial-gradient(circle at 50% 25%, #3b1016 0%, #0b070b 82%);
+      border-color: #ef4444;
+    }
+    .hdmi-cluster.state-off { background: #030509; border-color: #1e293b; }
+    .telltale-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+    .tt-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .tt-icon {
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0.22;
+      border: 1px solid rgba(255,255,255,0.18);
+      transition: all 0.15s;
+    }
+    .tt-icon.on { opacity: 1; }
+    .tt-ready { color: #34d399; border-color: #10b981; background: rgba(16,185,129,0.15); }
+    .tt-mil { color: #fbbf24; border-color: #f59e0b; background: rgba(245,158,11,0.18); }
+    .tt-park { color: #f87171; border-color: #ef4444; background: rgba(239,68,68,0.18); }
+    .tt-cam { color: #38bdf8; border-color: #0284c7; background: rgba(2,132,199,0.2); }
+
+    .cluster-main {
+      display: grid;
+      grid-template-columns: 120px 1fr 130px;
+      align-items: center;
+      gap: 12px;
+      margin: 14px 0;
+      flex: 1;
+    }
+    .cluster-center { text-align: center; }
+    .speed-big {
+      font-family: var(--font-mono);
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -2px;
+      color: #f8fafc;
+    }
+    .speed-unit { font-size: 12.5px; color: #94a3b8; font-weight: 700; letter-spacing: 1.5px; margin-top: 4px; }
+    .gear-strip {
+      display: inline-flex;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-top: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .gear-item { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: #64748b; padding: 1px 6px; }
+    .gear-item.selected { color: #38bdf8; transform: scale(1.18); }
+    .bar-meter {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 11.5px;
+    }
+    .bar-track {
+      height: 10px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 7px 0 5px;
+    }
+    .bar-fill { height: 100%; background: #22c55e; transition: width 0.15s ease; }
+
+    /* Reverse Cam & Warning Overlays inside Virtual HDMI */
+    .cam-view-box {
+      background: linear-gradient(180deg, #132338 0%, #1e293b 55%, #334155 100%);
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: center;
+      position: relative;
+    }
+    .crit-overlay {
+      position: absolute;
+      inset: 44px 16px 44px 16px;
+      background: rgba(153, 27, 27, 0.94);
+      border: 2px solid #fca5a5;
+      border-radius: 11px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      z-index: 10;
+    }
+    .crit-overlay.show { display: flex; }
+
+    /* Live Bus Pipeline Strip */
+    .flow-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .flow-node {
+      background: #111c30;
+      border: 1px solid #263c61;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.3px;
+    }
+    .flow-node strong { display: block; color: #7dd3fc; font-size: 11px; margin-bottom: 3px; }
+    .flow-node span { color: #cbd5e1; font-family: var(--font-mono); font-size: 11px; word-break: break-all; }
+
+    /* Byte Inspector Boxes */
+    .byte-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .byte-box {
+      background: #111c30;
+      border: 1.5px solid #2e4874;
+      border-radius: 8px;
+      padding: 8px 11px;
+      text-align: center;
+      min-width: 74px;
+    }
+    .byte-box .b-off { font-size: 10px; color: #94a3b8; font-family: var(--font-mono); }
+    .byte-box .b-hex { font-size: 16px; font-weight: 800; font-family: var(--font-mono); color: #38bdf8; margin: 3px 0; }
+    .byte-box .b-lbl { font-size: 10.5px; font-weight: 700; color: #cbd5e1; }
+    .byte-box.sync { border-color: #f59e0b; }
+    .byte-box.sync .b-hex { color: #fbbf24; }
+    .byte-box.id { border-color: #818cf8; }
+    .byte-box.id .b-hex { color: #a5b4fc; }
+    .byte-box.cs { border-color: #10b981; }
+    .byte-box.cs .b-hex { color: #34d399; }
+
+    /* Upcoming Roadmap Grid */
+    .upcoming-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .upcoming-item {
+      border: 1px dashed var(--border-strong);
+      border-radius: 11px;
+      padding: 15px 17px;
+      background: var(--bg-subtle);
+    }
+    .upcoming-item strong { display: block; font-size: 14.2px; margin-bottom: 5px; color: var(--fg); }
+    .upcoming-item span { font-size: 13px; color: var(--fg-sec); display: block; }
+
+    @media (max-width: 1020px) {
+      .layout { grid-template-columns: 1fr; padding: 14px; }
+      .sidebar { position: static; max-height: none; }
+      .sim-grid { grid-template-columns: 1fr; }
+      .flow-strip { grid-template-columns: 1fr 1fr; }
+      .card { padding: 20px 18px; }
+      .brand-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">AUTOMOTIVE · YOCTO · STM32</span>
+      <div>
+        <span class="brand-title">EV Digital Cockpit (IPC) &amp; VCU Master Guide</span>
+        <span class="brand-sub">— Mentoring 1-on-1 · RPi 3B+ (Qt EGLFS + OV5647) &amp; STM32F103 ECU</span>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn-tool" onclick="changeFont(-1)" title="Giảm cỡ chữ">A-</button>
+      <button class="btn-tool" onclick="changeFont(1)" title="Tăng cỡ chữ">A+</button>
+      <button class="btn-tool" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN LAYOUT ==================== -->
+  <div class="layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="nav-group-title">Tổng Quan &amp; Mô Phỏng Flow</div>
+      <a class="nav-link active" href="#arch-overview"><span>0. Phân tích Đề bài &amp; Tái Thiết Kế E/E</span></a>
+      <a class="nav-link sub" href="#pdf-forensics"><span>↳ Bóc tách 4 lỗi/bẫy trong PDF gốc</span></a>
+      <a class="nav-link sub" href="#pinout-master"><span>↳ Sơ đồ Đấu nối &amp; Bảo vệ 3.3V/5V</span></a>
+      <a class="nav-link sub" href="#live-cockpit-sim"><span>↳ 🎮 Mô phỏng Buồng lái &amp; OLED sống</span></a>
+      <a class="nav-link sub" href="#live-frame-sim"><span>↳ 🔬 Phòng Lab Gói tin CAN-UART</span></a>
+      <a class="nav-link sub" href="#modular-arch"><span>↳ 🧩 5 Services Yocto &amp; Phân tầng MCU</span></a>
+      <a class="nav-link sub" href="#ssd1306-kernel-dtb"><span>↳ 📟 Trace Kernel I2C &amp; DTB SSD1306</span></a>
+
+      <div class="nav-group-title">Tiến Độ Từng Công Đoạn</div>
+      <a class="nav-link" href="#stage0">
+        <span>CĐ 0 · Yocto BSP, EGLFS, UART &amp; I2C1</span>
+        <span class="pill pill-active">Đang làm</span>
+      </a>
+      <a class="nav-link sub" href="#s0-theory-uart"><span>↳ Lý thuyết 1: PL011 ttyAMA0 vs ttyS0</span></a>
+      <a class="nav-link sub" href="#s0-theory-eglfs"><span>↳ Lý thuyết 2: Qt EGLFS KMS/DRM 60FPS</span></a>
+      <a class="nav-link sub" href="#s0-theory-cache"><span>↳ Lý thuyết 3: Tái sử dụng Cache V4L2</span></a>
+      <a class="nav-link sub" href="#s0-steps"><span>↳ Thực hành A–Z (Việc 0.1 → 0.6)</span></a>
+      <a class="nav-link sub" href="#s0-gate"><span>↳ Cổng Kiểm Thử 0 (Test Gate 0)</span></a>
+
+      <a class="nav-link locked" href="#roadmap-next" style="margin-top:8px;">
+        <span>CĐ 1 · DTB Overlay &amp; Driver SSD1306</span>
+        <span class="pill pill-lock">🔒 Gate 0</span>
+      </a>
+      <a class="nav-link locked" href="#roadmap-next">
+        <span>CĐ 2 · STM32 MCAL &amp; Sensor HAL</span>
+        <span class="pill pill-lock">🔒 Gate 1</span>
+      </a>
+      <a class="nav-link locked" href="#roadmap-next">
+        <span>CĐ 3 · CAN-UART &amp; can-gateway.service</span>
+        <span class="pill pill-lock">🔒 Gate 2</span>
+      </a>
+      <a class="nav-link locked" href="#roadmap-next">
+        <span>CĐ 4 · vcu-core &amp; ipc-oled-hud PRND</span>
+        <span class="pill pill-lock">🔒 Gate 3</span>
+      </a>
+      <a class="nav-link locked" href="#roadmap-next">
+        <span>CĐ 5 · ipc-hmi-cluster Qt/QML HDMI</span>
+        <span class="pill pill-lock">🔒 Gate 4</span>
+      </a>
+      <a class="nav-link locked" href="#roadmap-next">
+        <span>CĐ 6 · ipc-rearcam CSI + Radar Lùi</span>
+        <span class="pill pill-lock">🔒 Gate 5</span>
+      </a>
+      <a class="nav-link locked" href="#roadmap-next">
+        <span>CĐ 7 · 5 Recipes, Watchdog &amp; Boot</span>
+        <span class="pill pill-lock">🔒 Gate 6</span>
+      </a>
+    </aside>
+
+    <!-- RIGHT CONTENT -->
+    <main class="content">
+
+      <!-- ==================== SECTION 0: ARCHITECTURE & INTERACTIVE FLOW ==================== -->
+      <section class="card" id="arch-overview">
+        <span class="stage-eyebrow">GÓC NHÌN PRINCIPAL AUTOMOTIVE ARCHITECT (10 NĂM EXP) · HỒ SƠ KỸ THUẬT</span>
+        <h1>Xây Dựng Cụm Đồng Hồ Kỹ Thuật Số (IPC) &amp; Bộ Điều Khiển Trung Tâm (VCU) Trên Yocto Linux, Raspberry Pi 3B+ &amp; STM32F103</h1>
+        <p>
+          Chào em — với 1 năm kinh nghiệm nhúng và nền tảng Yocto/V4L2 em vừa hoàn thành rất chắc tay ở dự án trước, dự án <strong>IPC + VCU Ô tô điện</strong> này chính là mảnh ghép hoàn hảo để nâng tư duy của em từ <em>"ghép mạch chạy demo"</em> lên <strong>"Kỹ sư Hệ thống E/E &amp; Digital Cockpit chuẩn công nghiệp (ISO 26262 / ISO 2575 / OBD-II)"</strong>. Giống hệt quy tắc thép ở dự án V4L2: chúng ta đi cuốn chiếu từ đáy BSP/Phần cứng lên tới tầng QML/ADAS, qua từng <strong>Cổng Kiểm Thử (Test Gate 0 → Gate 7)</strong>.
+        </p>
+
+        <div class="spec-grid">
+          <div class="spec-item">
+            <div class="spec-label">VCU &amp; Digital Cockpit SoC</div>
+            <div class="spec-val">Raspberry Pi 3B+ (Yocto 64-bit)</div>
+            <div class="spec-desc"><code>BCM2837B0</code> · 1GB RAM · <strong>Qt Quick QML chạy thẳng <code>EGLFS</code> KMS/DRM</strong> xuất màn hình <strong>HDMI 60 FPS</strong> (0% X11 overhead).</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">Zone / Sensor ECU Node</div>
+            <div class="spec-val">STM32F103C8T6 (Cortex-M3)</div>
+            <div class="spec-desc">72MHz · <strong>Logic I/O 3.3V</strong> · Đọc non-blocking <code>ADC1+DMA</code>, <code>TIM4 Input Capture</code>, mô phỏng động lực học EV &amp; bắt lỗi DTC.</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">Tổ Hợp Cảm Biến &amp; Chấp Hành</div>
+            <div class="spec-val">B10K · HC-SR04 · Nút bấm · LED</div>
+            <div class="spec-desc"><code>B10K</code> = Bàn đạp ga điện tử APPS · <code>HC-SR04</code> = Radar lùi &amp; Cảnh báo va chạm · Nút bấm đa năng · LED ASIL-B dự phòng cứng.</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">ADAS Rear-View Camera</div>
+            <div class="spec-val">RPi Camera CSI (<code>OV5647</code>)</div>
+            <div class="spec-desc">Bus riêng <code>/dev/i2c-10</code> (<code>0x36</code>): Tự động bung <strong>Camera Lùi + Vạch Radar</strong> khi cần số chuyển sang <strong><code>R (Reverse)</code></strong>.</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">Secondary Gear/Safety OLED</div>
+            <div class="spec-val">SSD1306 I2C1 (<code>0x3C</code> · 128×64)</div>
+            <div class="spec-desc">Custom <strong>Device Tree <code>.dtbo</code> + Linux Kernel Driver <code>ssd1306_ipc.ko</code></strong> + <code>ipc-oled-hud.service</code> hiển thị <strong><code>P R N D</code></strong> độc lập ASIL-B!</div>
+          </div>
+        </div>
+
+        <!-- FORENSIC REVIEW OF ORIGINAL PDF -->
+        <h3 id="pdf-forensics">🔍 Bước 1 Của Kỹ Sư 10 Năm: "Review Đặc Tả" — Bóc Tách 4 Điểm Lỗi/Bẫy Trong File PDF Gốc &amp; Cách Tái Thiết Kế Cho Linh Kiện Của Em</h3>
+        <p>
+          Trong thực tế làm dự án tại hãng xe (OEM) hay Tier-1 (Bosch, Continental, LG,FPT Automotive), trước khi viết dòng code đầu tiên, Senior luôn làm bước <strong>System Requirement Review</strong>. Đọc kỹ 28 trang tài liệu PDF gốc, có <strong>4 điểm bất hợp lý/lỗi biên tập nghiêm trọng</strong> mà nếu người 1 năm kinh nghiệm làm y nguyên sẽ cháy mạch hoặc tắc nghẽn ngay:
+        </p>
+
+        <div class="callout danger">
+          <div class="callout-title">🚨 Cảnh Báo Kỹ Thuật: 4 Điểm Trong PDF Gốc Phải Chỉnh Lại Ngay Khi Lên Phần Cứng Thật</div>
+          <ol>
+            <li>
+              <strong>PDF bị trộn nhầm Datasheet của BeagleBone Black &amp; Arduino Uno (Trang 12, 14, 15, 24, 26):</strong>
+              Trong PDF viết "Raspberry Pi" và "STM32" nhưng lại ghi chip <code>TI AM3358 Cortex-A8</code>, chân <code>P9_21 / P9_22</code>, cổng <code>/dev/ttyO2</code> (đây là bo BeagleBone Black!) và vi điều khiển <code>ATmega328P</code>, <code>Pin 0/1</code>, mức logic <code>5V</code> (đây là Arduino Uno!). Trên bàn của em, chúng ta khóa chuẩn 100% theo Datasheet <strong>Broadcom BCM2837B0 (40-pin Header)</strong> và <strong>STMicroelectronics STM32F103x8</strong>.
+            </li>
+            <li>
+              <strong>Sự thật ngược hoàn toàn về mức áp 3.3V vs 5V (Sống còn để không cháy chân MCU!):</strong>
+              <ul>
+                <li>PDF bảo UART của STM32 là 5V phải qua Logic Level Converter mới vào được Pi. <strong>Sai với STM32F103!</strong> Chip <code>STM32F103C8T6</code> nuôi nguồn core <code>VDD = 3.3V</code> nên chân <code>USART1_TX (PA9)</code> xuất đúng <strong>3.3V CMOS</strong> — cùng mức <strong>3.3V</strong> với <code>GPIO15 (RXD)</code> của Raspberry Pi 3B+! Chỉ cần <strong>nối chung GND</strong> và mắc nối tiếp điện trở bảo vệ <code>220Ω–330Ω</code> phòng trường hợp cấu hình nhầm hai chân cùng là Output đối đầu nhau.</li>
+                <li><strong>Nơi thực sự có điện áp 5V nguy hiểm trên bàn của em chính là chân <code>ECHO</code> của cảm biến siêu âm <code>HC-SR04</code>!</strong> Module <code>HC-SR04</code> ăn nguồn <code>5V</code> nên chân <code>ECHO</code> trả xung cao <strong><code>5.0V</code></strong>. Nếu cắm thẳng <code>ECHO 5V</code> vào các chân ADC không chịu được 5V của STM32 (như <code>PA0..PA7</code>), dòng điện sẽ bơm ngược qua diode bảo vệ làm trôi chuẩn <code>VDDA</code> hoặc hỏng chip! <strong>Giải pháp chuẩn ô tô:</strong> Đưa <code>ECHO</code> qua <strong>cầu phân áp trở (<code>1kΩ</code> nối tiếp + <code>2kΩ</code> xuống GND → hạ 5V xuống <code>3.33V</code>)</strong> VÀ nối vào chân <strong><code>PB6 (TIM4_CH1)</code></strong> (chân có ký hiệu <strong><code>FT</code> — 5V-Tolerant</strong> trong Datasheet STM32F103). Bảo vệ kép 2 lớp!</li>
+              </ul>
+            </li>
+            <li>
+              <strong>Lỗi tràn chuỗi Off-by-One ở gói tin <code>0x0F00 (DTC_Report)</code> tại Phụ lục A (Trang 27):</strong>
+              PDF định nghĩa Payload dài <code>4 bytes (char[4])</code> nhưng lại lấy ví dụ gửi chuỗi <code>"P0463"</code> (gồm <strong>5 ký tự ASCII</strong>: <code>'P','0','4','6','3'</code>!). Ta sửa chuẩn lại thành <strong><code>DLC = 6 bytes</code></strong>: <code>char dtc_code[5]</code> (5 ký tự mã chuẩn SAE J2012 như <code>"P0463"</code>, <code>"P0122"</code>) + <code>uint8_t status</code> (<code>1 = Active</code>, <code>0 = Cleared</code>), đồng thời giữ nguyên 100% tương thích ngược các ID gốc <code>0x0101..0x0402</code>!
+            </li>
+            <li>
+              <strong>Biến sự thiếu hụt linh kiện thành Kiến trúc Xe Điện Thực Tế Hơn Cả Đề Bài:</strong>
+              <ul>
+                <li><em>Không có Rotary Encoder, chỉ có 1 Biến trở đơn <code>B10K</code>:</em> Trên ô tô điện thật, tài xế <strong>không xoay núm encoder</strong> để tăng tốc mà đạp <strong>Bàn đạp ga điện tử (APPS — bản chất là cảm biến chiết áp/Hall tuyến tính)</strong>! Ta dùng <code>B10K</code> làm bàn đạp ga (<code>0..100%</code>) kết hợp <strong>Mô hình Vật lý Truyền động EV</strong> trên STM32 (tính gia tốc quán tính, phanh tái sinh <em>Regen Braking</em> thu hồi điện về Pin <code>SoC</code>, giới hạn tốc độ lùi <code>25 km/h</code>, và chừa vùng biên <code>&lt;0.1V / &gt;3.25V</code> để khi em rút dây tín hiệu <code>B10K</code> ra là STM32 bắt được lỗi đứt mạch gửi DTC <code>P0463 / P0122</code>!).</li>
+                <li><em>Không có màn cảm ứng 7", chỉ có màn HDMI + Nút bấm vật lý:</em> Trên xe hơi thật, <strong>Cụm đồng hồ sau vô lăng (IPC) KHÔNG BAO GIỜ dùng cảm ứng</strong> (vì thò tay qua vô lăng chọc màn hình khi đang lái là vi phạm an toàn!). Toàn bộ thao tác chuyển trang, đổi chế độ lái, reset Trip đều dùng <strong>Nút bấm vật lý (Nhấn nhả / Nhấn giữ)</strong> nối vào STM32!</li>
+                <li><em>Có thêm <code>HC-SR04</code> + <code>Camera Pi (OV5647)</code>:</em> Đây là điểm "ăn tiền" cực lớn cho CV của em! Khi ở số <code>D</code>, <code>HC-SR04</code> làm <strong>Radar Cảnh báo Va chạm Phía trước (FCW)</strong> kích hoạt <code>WarningOverlay</code> màu đỏ. Ngay khi bấm nút sang số <strong><code>R (Reverse)</code></strong>, VCU tự động mở luồng <strong>Camera Lùi CSI <code>OV5647</code></strong> lồng trực tiếp <strong>vạch khoảng cách siêu âm <code>HC-SR04</code> theo thời gian thực</strong> lên màn hình HDMI!</li>
+              </ul>
+            </li>
+          </ol>
+        </div>
+
+        <!-- 5-LAYER SYSTEM ARCHITECTURE DIAGRAM -->
+        <h3>Bản Đồ Kiến Trúc Điện - Điện Tử (E/E) 5 Tầng Của Dự Án</h3>
+        <div class="diagram-box">
+          <img src="./docs/ee_5layer_architecture.svg" alt="Kiến trúc E/E 5 tầng của hệ thống IPC & VCU Ô tô điện" />
+          <div class="diagram-caption">Hình 0.1 — Kiến trúc E/E 5 tầng kết hợp STM32F103 Sensor/Zone ECU, Bus CAN-over-UART 2 chiều, Raspberry Pi 3B+ Yocto Domain Controller, Camera Lùi CSI &amp; Màn hình HDMI Qt EGLFS</div>
+        </div>
+
+        <!-- MASTER PINOUT & HARDWARE PROTECTION TABLE -->
+        <h3 id="pinout-master">🔌 Bảng Phân Bổ Chân (Master Pinout) &amp; Bảo Vệ Điện Áp Chuẩn Xác 100%</h3>
+        <p>
+          Bảng dưới đây là tài liệu đấu nối chuẩn duy nhất dùng xuyên suốt từ Công đoạn 0 đến Công đoạn 7 (đã loại bỏ hoàn toàn các chân sai của BeagleBone/Arduino trong PDF):
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Khối Chức Năng</th>
+                <th>Linh kiện của em</th>
+                <th>Chân Nguồn / Tín hiệu</th>
+                <th>Đấu vào Đích (STM32F103 / RPi 3B+)</th>
+                <th>Ghi chú Kỹ thuật &amp; Bảo vệ Phần cứng</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Bus CAN-UART</strong><br/><em>(ECU → VCU)</em></td>
+                <td>STM32F103 USART1</td>
+                <td><code>PA9</code> (USART1_TX · 3.3V)</td>
+                <td>RPi 3B+ <strong>Pin 10 (<code>GPIO 15</code> / RXD0)</strong></td>
+                <td>Cả 2 đều <strong>3.3V</strong>. Khuyên mắc nối tiếp trở <code>330Ω</code> bảo vệ ngắn mạch.</td>
+              </tr>
+              <tr>
+                <td><strong>2. Bus CAN-UART</strong><br/><em>(VCU → ECU HB)</em></td>
+                <td>RPi 3B+ PL011 UART0</td>
+                <td>RPi <strong>Pin 8 (<code>GPIO 14</code> / TXD0)</strong></td>
+                <td>STM32F103 <strong><code>PA10</code> (USART1_RX)</strong></td>
+                <td>Truyền gói Heartbeat <code>0x0501</code> (2Hz) từ VCU xuống giám sát kết nối sống.</td>
+              </tr>
+              <tr>
+                <td><strong>3. Mass Chung</strong></td>
+                <td>Dây GND chung</td>
+                <td>STM32 <code>GND</code></td>
+                <td>RPi 3B+ <strong>Pin 6 hoặc Pin 9 (<code>GND</code>)</strong></td>
+                <td><strong>BẮT BUỘC nối chung GND</strong> trước khi cấp nguồn để đồng bộ mức tham chiếu 0V!</td>
+              </tr>
+              <tr>
+                <td><strong>4. Bàn đạp ga &amp; Test DTC</strong></td>
+                <td>Biến trở đơn <code>B10K</code></td>
+                <td>2 chân bìa: <code>3.3V</code> &amp; <code>GND</code><br/>Chân giữa (Wiper): <code>0..3.3V</code></td>
+                <td>STM32 <strong><code>PA0</code> (<code>ADC1_IN0</code>)</strong></td>
+                <td>Tuyệt đối cấp <strong><code>3.3V</code></strong> (không cấp 5V!) cho chân bìa <code>B10K</code>. Nên nối thêm trở kéo xuống <code>100kΩ</code> ở <code>PA0</code> để rút dây giữa ra là ADC tụt về <code>0V</code> → bắt lỗi DTC tức thì!</td>
+              </tr>
+              <tr>
+                <td><strong>5. Radar Đỗ xe / Va chạm</strong></td>
+                <td>Cảm biến <code>HC-SR04</code></td>
+                <td><code>VCC = 5V</code>, <code>GND</code><br/><code>TRIG</code> (Input) · <code>ECHO</code> (<strong>5V Out</strong>)</td>
+                <td><code>TRIG</code> → STM32 <strong><code>PB7</code></strong><br/><code>ECHO</code> → Cầu phân áp → <strong><code>PB6</code> (<code>TIM4_CH1</code>, FT)</strong></td>
+                <td><strong>BẮT BUỘC hạ áp <code>ECHO</code>:</strong> Từ chân <code>ECHO</code> đi qua <code>R1 = 1kΩ</code> vào <code>PB6</code>, và từ <code>PB6</code> nối <code>R2 = 2kΩ</code> xuống <code>GND</code> (<code>5V × 2/(1+2) = 3.33V</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>6. Cụm Nút Bấm Vật Lý</strong></td>
+                <td>3 hoặc 4 Nút nhấn nhả</td>
+                <td>1 chân nối <code>GND</code>, chân kia vào GPIO (<code>INPUT_PULLUP</code>)</td>
+                <td><code>BTN1</code> (Start/Stop): <strong><code>PB12</code></strong><br/><code>BTN2</code> (Gear P/R/N/D &amp; Trip): <strong><code>PB13</code></strong><br/><code>BTN3</code> (Mode &amp; Sạc): <strong><code>PB14</code></strong><br/><code>BTN4</code> (Xi-nhan/Clear DTC - tùy chọn): <strong><code>PB15</code></strong></td>
+                <td>Dùng trở kéo lên nội (Internal Pull-up) của STM32 + thuật toán chống dội 20ms &amp; phân biệt <strong>Nhấn nhả (&lt;0.5s)</strong> / <strong>Nhấn giữ (&gt;1.2s)</strong>. Chỉ có 3 nút vẫn điều khiển đủ 100% tính năng!</td>
+              </tr>
+              <tr>
+                <td><strong>7. Đèn Cảnh Báo Dự Phòng</strong></td>
+                <td>LED đơn + Trở <code>220Ω–330Ω</code></td>
+                <td>Anode / Cathode</td>
+                <td><code>LED1</code> (ECU Heartbeat): <strong><code>PC13</code></strong><br/><code>LED2</code> (ASIL-B Red Hazard/Fault): <strong><code>PA8</code></strong></td>
+                <td><code>LED2</code> do STM32 điều khiển cứng: nháy nhanh khi <code>HC-SR04 &lt; 25cm</code> hoặc khi Raspberry Pi bị treo mất Heartbeat &gt; 1.5s!</td>
+              </tr>
+              <tr>
+                <td><strong>8. Camera Lùi &amp; Màn Hình</strong></td>
+                <td>Camera Pi <code>OV5647</code> + Màn HDMI</td>
+                <td>Cáp dẹt CSI 15-pin &amp; Cáp HDMI chuẩn</td>
+                <td>Khe <strong>CAMERA (CSI)</strong> &amp; Cổng <strong>HDMI</strong> trên RPi 3B+</td>
+                <td>Mặt lá đồng bạc của cáp CSI quay về phía cổng HDMI (Camera dùng riêng bus <code>/dev/i2c-10</code> ở GPIO 44/45).</td>
+              </tr>
+              <tr>
+                <td><strong>9. Màn Hình Phụ Số P-R-N-D</strong><br/><em>(Custom Kernel Driver)</em></td>
+                <td>OLED <code>SSD1306</code> 0.96" I2C (<code>128×64</code>)</td>
+                <td><code>VCC = 3.3V</code>, <code>GND</code><br/><code>SDA</code> · <code>SCL</code> (Địa chỉ <code>0x3C</code>)</td>
+                <td>RPi 3B+ <strong>Pin 1 (<code>3.3V</code>)</strong>, <strong>Pin 14 (<code>GND</code>)</strong><br/><code>SDA</code> → <strong>Pin 3 (<code>GPIO 2 / SDA1</code>)</strong><br/><code>SCL</code> → <strong>Pin 5 (<code>GPIO 3 / SCL1</code>)</strong></td>
+                <td>Nằm trên bus <strong><code>/dev/i2c-1</code></strong> (`i2c@7e804000`, có sẵn trở kéo lên `1.8kΩ` lên `3.3V` trên bo Pi 3B+!) → <strong>0% xung đột</strong> với UART0 hay Camera CSI!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ==================== INTERACTIVE SIMULATOR 1: END-TO-END COCKPIT & E/E DATA FLOW ==================== -->
+        <h3 id="live-cockpit-sim">🎮 Tương Tác Trực Quan 1: Mô Phỏng Toàn Cảnh Buồng Lái Số EV &amp; Luồng Dữ Liệu E/E (Bấm Thử Ngay!)</h3>
+        <p>
+          Trước khi bắt tay vào build Yocto và hàn mạch, em hãy dùng bảng điều khiển mô phỏng dưới đây để <strong>trải nghiệm chính xác 100% logic hoạt động của hệ thống hoàn chỉnh</strong>: thử bấm <code>BTN1</code> nổ máy, sang số <code>D</code> rồi kéo biến trở <code>B10K</code> tăng tốc, thử bấm sang số <code>R</code> khi xe đang chạy nhanh xem VCU khóa an toàn ra sao, đưa xe về <code>0 km/h</code> rồi vào số <code>R</code> để xem <strong>Camera Lùi + Radar HC-SR04</strong>, hoặc bấm <strong>"Rút dây B10K (Test lỗi OBD-II 2 Chu trình)"</strong> để hiểu tận gốc cơ chế <code>Pending → Confirmed MIL</code>!
+        </p>
+
+        <div class="sim-shell">
+          <div class="sim-grid">
+            <!-- Left Control Column: Physical STM32 Inputs -->
+            <div class="sim-panel">
+              <div class="sim-panel-title">
+                <span>🎛️ BẢNG LINH KIỆN VẬT LÝ (STM32F103)</span>
+                <span id="simTripBadge" style="color:#fbbf24;font-family:var(--font-mono);">Chu trình lái #0</span>
+              </div>
+
+              <div style="font-size:11.5px;color:#94a3b8;margin-bottom:6px;font-weight:700;">1. Cụm Nút Bấm Vật Lý (PB12..PB14):</div>
+              <div class="sim-btn-row">
+                <button class="sim-btn active" id="btnIgn" onclick="simPressIgnition()">⚡ BTN1: Start/Stop (OFF→ACC→ON)</button>
+                <button class="sim-btn" onclick="simPowerOff()">⏹ Giữ BTN1: Tắt Máy (OFF)</button>
+              </div>
+              <div class="sim-btn-row">
+                <button class="sim-btn" onclick="simShiftGear()">⚙️ BTN2: Sang Số (P→R→N→D)</button>
+                <button class="sim-btn" onclick="simCycleMode()">🎨 BTN3: Đổi Mode (Eco/Norm/Sport)</button>
+                <button class="sim-btn" id="btnCharge" onclick="simToggleCharge()">🔌 Giữ BTN3: Cắm/Rút Sạc</button>
+              </div>
+
+              <div class="sim-slider-group">
+                <div class="sim-slider-lbl">
+                  <span>2. Biến trở B10K — Bàn đạp ga (PA0)</span>
+                  <span class="val" id="lblThrottle">0% (0.18V · ADC 223)</span>
+                </div>
+                <input type="range" min="0" max="100" value="0" class="sim-slider" id="sldThrottle" oninput="simUpdateInputs()" />
+              </div>
+
+              <div class="sim-slider-group">
+                <div class="sim-slider-lbl">
+                  <span>3. Cảm biến HC-SR04 — Khoảng cách (PB6)</span>
+                  <span class="val" id="lblRadar">120 cm (SAFE)</span>
+                </div>
+                <input type="range" min="8" max="200" value="120" class="sim-slider" id="sldRadar" oninput="simUpdateInputs()" />
+              </div>
+
+              <div style="font-size:11.5px;color:#94a3b8;margin:10px 0 6px;font-weight:700;">4. Giả Lập Lỗi Chẩn Đoán OBD-II (Two-Trip DTC):</div>
+              <div class="sim-btn-row" style="margin-bottom:4px;">
+                <button class="sim-btn danger" id="btnFault" onclick="simToggleWireFault()">✂️ Rút Dây B10K (Lỗi P0463)</button>
+                <button class="sim-btn" onclick="simClearDTC()">🔧 Xóa Lỗi DTC (Service Clear)</button>
+              </div>
+              <div id="dtcExplain" style="font-size:11.3px;color:#94a3b8;line-height:1.45;min-height:32px;">
+                Trạng thái DTC: <code>Không có lỗi</code>. (Hãy thử bấm "Rút dây B10K", tắt máy rồi bật lại lần 2 để thấy đèn MIL Vàng bật sáng!)
+              </div>
+
+              <div class="led-row">
+                <div><span class="led-dot green-on" id="ledHb"></span><code>PC13</code> LED Heartbeat</div>
+                <div><span class="led-dot" id="ledHazard"></span><code>PA8</code> LED Cảnh Báo Cứng</div>
+              </div>
+
+              <!-- Physical Secondary SSD1306 I2C1 OLED Module (128x64 @ 0x3C) -->
+              <div style="margin-top:12px;padding:10px 12px;background:#060b14;border:1.5px solid #1e3a8a;border-radius:10px;text-align:center;">
+                <div style="display:flex;justify-content:space-between;font-size:10px;font-family:var(--font-mono);color:#93c5fd;margin-bottom:5px;">
+                  <span>📟 SSD1306 I2C1 (0x3C)</span>
+                  <span>/dev/ssd1306_ipc</span>
+                </div>
+                <canvas id="oledCanvas" width="256" height="128" style="width:100%;max-width:256px;height:auto;background:#02060d;border:1px solid #0284c7;border-radius:4px;image-rendering:pixelated;"></canvas>
+                <div style="font-size:10px;color:#64748b;margin-top:4px;">Màn phụ ASIL-B (Sống độc lập kể cả khi sập màn HDMI!)</div>
+              </div>
+            </div>
+
+            <!-- Right Display Column: Virtual HDMI Qt/QML Cluster -->
+            <div class="hdmi-cluster state-off" id="hdmiScreen">
+              <!-- Top Tell-Tale Bar -->
+              <div class="telltale-bar">
+                <div class="tt-badges">
+                  <span class="tt-icon tt-ready" id="ttReady">READY</span>
+                  <span class="tt-icon tt-mil" id="ttMil">⚠ CHECK ENGINE (MIL)</span>
+                  <span class="tt-icon tt-park" id="ttBrake">(!) BRAKE / COLLISION</span>
+                  <span class="tt-icon tt-cam" id="ttCam">📷 CSI REAR-CAM</span>
+                </div>
+                <div id="clusterStateBadge" style="color:#94a3b8;font-weight:700;">VCU: OFF</div>
+              </div>
+
+              <!-- Critical Red Warning Overlay (ASIL-B Top Priority) -->
+              <div class="crit-overlay" id="critOverlay">
+                <div style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:0.5px;" id="critTitle">🚨 CẢNH BÁO VA CHẠM NGUY HIỂM!</div>
+                <div style="font-size:13.5px;color:#fee2e2;margin:6px 0 10px;" id="critDesc">Vật cản phía trước &lt; 25 cm khi xe đang di chuyển! Đạp phanh ngay lập tức!</div>
+                <div style="font-size:11px;font-family:var(--font-mono);color:#fef08a;">[Lớp WarningOverlay.qml độ ưu tiên ASIL-B cao nhất]</div>
+              </div>
+
+              <!-- Center Dynamic Area -->
+              <div id="clusterBody" style="flex:1;display:flex;align-items:center;justify-content:center;">
+                <div style="text-align:center;color:#475569;">
+                  <div style="font-size:16px;font-weight:700;">MÀN HÌNH HDMI ĐANG TẮT (VCU STATE = OFF)</div>
+                  <div style="font-size:12.5px;margin-top:4px;">Bấm <strong>⚡ BTN1: Start/Stop</strong> bên trái để cấp nguồn ACC → READY_TO_DRIVE</div>
+                </div>
+              </div>
+
+              <!-- Bottom Odometer / DTE / Mode Strip -->
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid rgba(148,163,184,0.16);font-family:var(--font-mono);font-size:12px;color:#cbd5e1;">
+                <span id="lblOdo">ODO: 1248.5 km | TRIP: 12.4 km</span>
+                <span id="lblMode" style="font-weight:800;color:#38bdf8;">MODE: NORMAL</span>
+                <span id="lblDte">DTE: 312 km</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5-Stage Animated Live E/E Data Pipeline -->
+          <div class="flow-strip">
+            <div class="flow-node">
+              <strong>1. TẦNG VẬT LÝ</strong>
+              <span id="fl1">B10K: 0% | Radar: 120cm</span>
+            </div>
+            <div class="flow-node">
+              <strong>2. STM32F103 ECU</strong>
+              <span id="fl2">ADC=223 | TIM4=6960µs</span>
+            </div>
+            <div class="flow-node">
+              <strong>3. KHUNG CAN-UART (HEX)</strong>
+              <span id="fl3" style="color:#fbbf24;">AA 55 01 01 02 00 00 04</span>
+            </div>
+            <div class="flow-node">
+              <strong>4. RPi3 VCU BACKEND</strong>
+              <span id="fl4">State: OFF | DTC: None</span>
+            </div>
+            <div class="flow-node">
+              <strong>5. QT QML + CAMERAPI</strong>
+              <span id="fl5">EGLFS HDMI: Standby</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== INTERACTIVE SIMULATOR 2: BINARY CAN-OVER-UART FRAME & CHECKSUM LAB ==================== -->
+        <h3 id="live-frame-sim">🔬 Tương Tác Trực Quan 2: Phòng Lab Giải Phẫu Khung Tin Nhị Phân <code>CAN-over-UART</code> &amp; Checksum Modulo-256</h3>
+        <p>
+          Tại sao kỹ sư ô tô tuyệt đối không dùng <code>Serial.println("SPEED:50")</code> mà bắt buộc dùng <strong>khung tin nhị phân định danh (Binary Frame)</strong>? Vì chuỗi văn bản tốn băng thông gấp 3 lần, độ dài trồi sụt không cố định và chỉ cần nhiễu điện từ (EMI) từ động cơ làm lệch 1 ký tự là hàm <code>atoi()</code> đọc sai tốc độ ngay! Hãy chọn từng <strong>Message ID</strong> dưới đây để xem cách từng byte được đóng gói theo chuẩn <strong>Little-Endian</strong> và khóa bằng <strong>Checksum Modulo-256</strong>:
+        </p>
+
+        <div class="sim-shell" style="padding:18px 20px;">
+          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;">
+            <div>
+              <label style="font-size:12px;font-weight:700;color:#94a3b8;display:block;margin-bottom:4px;">Chọn Thông Điệp Trong Ma Trận (DBC/UART Matrix):</label>
+              <select id="selMsgId" onchange="updateFrameInspector()" style="background:#111c30;color:#f8fafc;border:1px solid #38bdf8;border-radius:7px;padding:7px 12px;font-family:var(--font-mono);font-size:13px;">
+                <option value="0101">0x0101 — VehicleSpeed (20Hz · uint16 · 0.01 km/h)</option>
+                <option value="0102">0x0102 — PowertrainDynamic (20Hz · Throttle% + Power kW)</option>
+                <option value="0201">0x0201 — BatteryState (2Hz · SoC% + Temp°C + Plug)</option>
+                <option value="0202">0x0202 — RadarDistance HC-SR04 (10Hz · uint16 cm + Zone)</option>
+                <option value="0401">0x0401 — GearPosition (On-Change · 0=P, 1=R, 2=N, 3=D)</option>
+                <option value="0402">0x0402 — DriveModeSelect (On-Change · 0=Eco, 1=Normal, 2=Sport)</option>
+                <option value="0F00">0x0F00 — DTC_Report (On-Fault · 5-char SAE ASCII + Active)</option>
+                <option value="0501">0x0501 — VCU_HeartbeatCmd (Chiều ngược RPi3 → STM32 · 2Hz)</option>
+              </select>
+            </div>
+            <div style="flex:1;min-width:220px;max-width:360px;">
+              <div class="sim-slider-lbl">
+                <span id="lblFrameParam">Giá trị Tốc độ mô phỏng:</span>
+                <span class="val" id="valFrameParam">50.25 km/h (Raw = 5025)</span>
+              </div>
+              <input type="range" min="0" max="16000" value="5025" class="sim-slider" id="sldFrameVal" oninput="updateFrameInspector()" />
+            </div>
+          </div>
+
+          <div class="byte-strip" id="byteBoxes"></div>
+          <div id="checksumMath" style="font-family:var(--font-mono);font-size:12.2px;color:#a7f3d0;background:#111c30;padding:10px 14px;border-radius:8px;border:1px solid #1e3a5f;"></div>
+        </div>
+
+        <!-- ==================== MODULAR SERVICES (YOCTO SYSTEMD) & LAYERED MCU (STM32 AUTOSAR-LITE) ==================== -->
+        <h3 id="modular-arch">🧩 Thiết Kế Chuẩn Công Nghiệp: Tách Đa Service Độc Lập Trên Yocto (<code>systemd</code> + <code>POSIX SHM</code>) &amp; Phân Tầng 4 Lớp Trên STM32F103 (<code>AUTOSAR-Lite</code>)</h3>
+        <p>
+          Câu hỏi của em chạm đúng <strong>trái tim của kiến trúc phần mềm ô tô hiện đại (ISO 26262 Part 6 — Freedom From Interference &amp; AUTOSAR Layered Architecture)</strong>! Trong xe thương mại thật, <strong>tuyệt đối không ai nhồi chung code đọc UART, máy trạng thái VCU, lưu Odometer, Camera Lùi và giao diện QML vào chung 1 file thực thi (Monolithic App)</strong> — và bên dưới MCU cũng không bao giờ viết dồn tất cả vào một vòng lặp <code>while(1)</code> trong <code>main.c</code>.
+        </p>
+
+        <div class="callout success">
+          <div class="callout-title">🏆 Lợi Ích Sống Còn Khi Tách Đa Service Trên Yocto &amp; Chia Tầng Chức Năng Trên STM32</div>
+          <ul>
+            <li><strong>Cô lập lỗi theo chuẩn An toàn Chức năng ISO 26262 (Freedom From Interference — FFI):</strong> Giả sử giao diện đồ họa QML (tầng <code>QM</code>) bị lỗi shader hoặc ngốn RAM bị <code>kill</code>, tiến trình <strong><code>vcu-core.service</code></strong> và <strong><code>ipc-can-gateway.service</code></strong> vẫn chạy độc lập 100% ở nền: không rớt 1 gói tin UART nào, không hụt 1 mét Odometer nào, và <code>systemd</code> tự bật lại riêng giao diện QML trong <code>&lt; 0.5 giây</code> rồi đọc lại trạng thái tức thời từ Shared Memory!</li>
+            <li><strong>Bảo vệ bộ nhớ cấp phần cứng MMU (<code>PROT_READ</code>):</strong> Chỉ duy nhất <code>vcu-core.service</code> được quyền mở vùng nhớ chia sẻ <code>/dev/shm/vcu_state_shm</code> ở chế độ Ghi (<code>PROT_READ | PROT_WRITE</code>). Còn giao diện <code>ipc-hmi-cluster.service</code> và <code>ipc-rearcam.service</code> chỉ ánh xạ ở chế độ <strong>Chỉ Đọc (<code>PROT_READ</code>)</strong> — nếu UI có lỗi con trỏ ghi bậy vào trạng thái xe, phần cứng MMU của chip ARM Cortex-A53 chặn đứng ngay lập tức!</li>
+            <li><strong>Phát triển, Test HIL &amp; Biên dịch Yocto siêu tốc:</strong> Khi em sửa màu sắc/animation trên QML, em chỉ gõ <code>bitbake ipc-hmi-cluster</code> (mất 5 giây!) và <code>systemctl restart ipc-hmi-cluster</code> mà không cần đụng vào daemon VCU hay UART. Thậm chí chưa cần cắm STM32, ta vẫn cắm công cụ <code>ipc-hil-injector</code> giả lập thẳng vào Socket của <code>vcu-core</code>!</li>
+          </ul>
+        </div>
+
+        <div class="diagram-box">
+          <img src="./docs/modular_services_architecture.svg" alt="Kiến trúc 4 tầng STM32 AUTOSAR-Lite và 4 systemd Micro-Services trên Yocto Linux" />
+          <div class="diagram-caption">Hình 0.2a — Kiến trúc phân rã chức năng đối xứng: Bên trái là 4 tầng Firmware STM32F103 (AUTOSAR-Lite không dùng HAL_Delay); Bên phải là 4 dịch vụ systemd độc lập giao tiếp qua Unix Socket &amp; Lock-Free POSIX Shared Memory</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Phía Hệ Thống</th>
+                <th>Tên Service / Tầng Module</th>
+                <th>Trách nhiệm Độc lập (Single Responsibility)</th>
+                <th>Giao tiếp (IPC / API) &amp; Cơ chế Giám sát</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Yocto Service 1</strong><br/><em>(Bus I/O Tier)</em></td>
+                <td><code>ipc-can-gateway.service</code><br/>(Recipe: <code>ipc-can-gateway_1.0.bb</code>)</td>
+                <td>Độc quyền quản lý <code>/dev/ttyAMA0</code> (115200 raw), bóc tách khung <code>0xAA 0x55</code>, kiểm tra Checksum, gửi Heartbeat <code>0x0501</code> (2Hz) xuống STM32.</td>
+                <td>Phát/nhận sự kiện qua Unix Domain Socket <code>/run/ipc/can_bus.sock</code> · Ưu tiên thời gian thực <code>SCHED_FIFO</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Yocto Service 2</strong><br/><em>(Vehicle Brain)</em></td>
+                <td><code>vcu-core.service</code><br/>(Recipe: <code>vcu-core_1.0.bb</code>)</td>
+                <td>Chạy Headless (0% phụ thuộc Qt/GPU): <code>VCUStateMachine</code>, khóa Interlock cần số, <code>DTCManager</code> (OBD-II 2-Trip), <code>DTE Blending</code> &amp; lưu <code>Odometer</code> chống rút điện.</td>
+                <td>Ghi cấu trúc <code>VehicleShmSnapshot</code> (khóa <code>SeqLock</code> 2µs) vào <code>/dev/shm/vcu_state_shm</code> · <code>WatchdogSec=1s</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Yocto Service 3 + Driver</strong><br/><em>(Secondary OLED HUD)</em></td>
+                <td><code>ipc-oled-hud.service</code> +<br/><code>ssd1306_ipc.ko</code> + <code>.dtbo</code></td>
+                <td>Driver nhân Linux điều khiển <code>SSD1306 (0x3C)</code> qua <code>i2c_master_send()</code> tạo node <code>/dev/ssd1306_ipc</code>; Service C++ đọc SHM vẽ số lớn <strong><code>P R N D</code></strong>, <code>km/h</code>, <code>SoC%</code> &amp; <code>MIL</code>.</td>
+                <td>Đúng chuẩn <strong>NFR-3 (ISO 26262 ASIL-B Backup Display)</strong>: Kể cả rút cáp HDMI hay sập Qt QML, tài xế vẫn thấy rõ cấp số &amp; tốc độ trên màn OLED!</td>
+              </tr>
+              <tr>
+                <td><strong>Yocto Service 4</strong><br/><em>(ADAS Media)</em></td>
+                <td><code>ipc-rearcam.service</code><br/>(Recipe: <code>ipc-rearcam_1.0.bb</code>)</td>
+                <td>Quản lý riêng đường ống V4L2/ISP <code>OV5647</code>. Tự ngủ (0% CPU) khi số <code>P/N/D</code>; vừa thấy SHM báo <code>gear == R</code> là bơm khung ảnh Camera Lùi.</td>
+                <td>Đọc <code>/dev/shm/vcu_state_shm</code> (<code>PROT_READ</code>), xuất frame sang vùng đệm hiển thị · Lỗi cáp Cam không làm sập đồng hồ!</td>
+              </tr>
+              <tr>
+                <td><strong>Yocto Service 5</strong><br/><em>(Presentation)</em></td>
+                <td><code>ipc-hmi-cluster.service</code><br/>(Recipe: <code>ipc-hmi-cluster_1.0.bb</code>)</td>
+                <td>Thuần hiển thị <code>Qt Quick QML</code> 60 FPS qua <code>EGLFS</code> HDMI: Boot Sweep 2s, 3 giao diện Eco/Normal/Sport, màn Sạc &amp; <code>WarningOverlay</code>.</td>
+                <td><code>mmap(PROT_READ)</code> đọc SHM cập nhật lên <code>VehicleModel</code> · <code>Restart=always</code>, tự hồi phục <code>&lt; 0.5s</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>STM32 Tầng 1</strong><br/><em>(MCAL Drivers)</em></td>
+                <td><code>bsp_drivers/</code><br/>(<code>adc_dma</code>, <code>tim_ic</code>, <code>uart_dma</code>, <code>iwdg</code>)</td>
+                <td>Chỉ làm việc với thanh ghi phần cứng STM32F103, ngắt và DMA. Không chứa bất kỳ công thức km/h hay logic xe nào.</td>
+                <td>Cung cấp hàm nguyên tử: <code>DrvAdc_GetMv()</code>, <code>DrvTim_GetEchoUs()</code>, <code>DrvUart_SendAsync()</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>STM32 Tầng 2</strong><br/><em>(ECU HAL)</em></td>
+                <td><code>ecu_hal/</code><br/>(<code>pedal</code>, <code>radar</code>, <code>button</code>, <code>safety_led</code>)</td>
+                <td>Chuyển đổi mV → % Ga + lọc EMA + bắt đứt dây <code>&lt;0.1V</code>; lọc trung vị 3 mẫu siêu âm → <code>cm</code>; chống dội nút bấm Short/Long press.</td>
+                <td>Tách biệt hoàn toàn khỏi chân vật lý; dễ dàng viết Unit Test trên PC cho từng bộ lọc.</td>
+              </tr>
+              <tr>
+                <td><strong>STM32 Tầng 3 &amp; 4</strong><br/><em>(COM &amp; App SWC)</em></td>
+                <td><code>comm_stack/</code> &amp; <code>app_swc/</code><br/>(<code>ev_powertrain</code>, <code>diagnostics</code>, <code>scheduler</code>)</td>
+                <td>Mô hình vật lý truyền động EV, gom mã lỗi DTC, lập lịch bắn gói tin định kỳ <code>20Hz / 10Hz / 2Hz</code> + On-Change, điều phối bởi bảng nhịp <code>SysTick</code>.</td>
+                <td>Dùng chung file header <code>ipc_protocol_ids.h</code> với Linux; hàm <code>main.c</code> gọn dưới 60 dòng, không có 1 lệnh <code>HAL_Delay()</code> nào!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ==================== INTERACTIVE SIMULATOR 3: MULTI-SERVICE FAULT ISOLATION & MCU SCHEDULER LAB ==================== -->
+        <h3 id="live-service-sim">🛡️ Tương Tác Trực Quan 3: Phòng Lab Kiểm Chứng Cô Lập Lỗi Đa Service (<code>systemd</code> + <code>MMU PROT_READ</code>) &amp; Bảng Nhịp <code>STM32 SysTick</code></h3>
+        <p>
+          Em hãy bấm thử các nút <strong>"Giả lập Sập Tiến Trình / Lỗi Con Trỏ"</strong> dưới đây để tận mắt thấy sự khác biệt đẳng cấp giữa một ứng dụng <em>Monolithic nguyên khối</em> (chết UI là chết toàn bộ xe) và kiến trúc <strong>4 Micro-Services cô lập qua POSIX Shared Memory</strong> của chúng ta:
+        </p>
+
+        <div class="sim-shell" style="padding:18px 20px;">
+          <div class="sim-btn-row">
+            <button class="sim-btn danger" onclick="svcInject('kill_hmi')">💥 Kill -9 ipc-hmi-cluster (Sập giao diện QML)</button>
+            <button class="sim-btn danger" onclick="svcInject('kill_cam')">📷 Rút nóng cáp Camera (Sập ipc-rearcam)</button>
+            <button class="sim-btn" style="border-color:#f59e0b;color:#fde68a;" onclick="svcInject('mmu_write')">🛡️ UI ghi đè trái phép vào SHM (Test MMU PROT_READ)</button>
+            <button class="sim-btn" onclick="svcInject('kill_vcu')">⚡ Treo vcu-core (Test systemd Watchdog 1s)</button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0;">
+            <div class="sim-panel" id="boxSvcGw" style="border-color:#0284c7;">
+              <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:#38bdf8;">
+                <span>1. ipc-can-gateway</span><span id="pidGw">PID 312 · RUNNING</span>
+              </div>
+              <div style="font-size:11px;font-family:var(--font-mono);color:#cbd5e1;margin-top:6px;" id="statGw">
+                /dev/ttyAMA0: 20Hz OK<br/>RX Frames: 1420 (0 Err)
+              </div>
+            </div>
+
+            <div class="sim-panel" id="boxSvcVcu" style="border-color:#10b981;">
+              <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:#34d399;">
+                <span>2. vcu-core.service</span><span id="pidVcu">PID 328 · RUNNING</span>
+              </div>
+              <div style="font-size:11px;font-family:var(--font-mono);color:#cbd5e1;margin-top:6px;" id="statVcu">
+                SHM SeqLock: #2840 (RW)<br/>Odometer: 1248.52 km
+              </div>
+            </div>
+
+            <div class="sim-panel" id="boxSvcOled" style="border-color:#f59e0b;">
+              <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:#fbbf24;">
+                <span>3. ipc-oled-hud</span><span id="pidOled">PID 336 · ASIL-B</span>
+              </div>
+              <div style="font-size:11px;font-family:var(--font-mono);color:#cbd5e1;margin-top:6px;" id="statOled">
+                /dev/ssd1306_ipc (0x3C)<br/>PRND Gear HUD: LIVE
+              </div>
+            </div>
+
+            <div class="sim-panel" id="boxSvcCam" style="border-color:#0d9488;">
+              <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:#2dd4bf;">
+                <span>4. ipc-rearcam</span><span id="pidCam">PID 345 · STANDBY</span>
+              </div>
+              <div style="font-size:11px;font-family:var(--font-mono);color:#cbd5e1;margin-top:6px;" id="statCam">
+                SHM (PROT_READ)<br/>OV5647: Idle (0% CPU)
+              </div>
+            </div>
+
+            <div class="sim-panel" id="boxSvcHmi" style="border-color:#6366f1;">
+              <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:#a5b4fc;">
+                <span>5. ipc-hmi-cluster</span><span id="pidHmi">PID 369 · 60 FPS</span>
+              </div>
+              <div style="font-size:11px;font-family:var(--font-mono);color:#cbd5e1;margin-top:6px;" id="statHmi">
+                SHM (PROT_READ)<br/>EGLFS HDMI: Rendering
+              </div>
+            </div>
+          </div>
+
+          <div id="svcEventLog" style="font-family:var(--font-mono);font-size:11.8px;color:#a7f3d0;background:#070d18;padding:10px 14px;border-radius:8px;border:1px solid #1e3a5f;line-height:1.6;">
+            [SYSTEMD OK] Cả 5 dịch vụ Yocto (kèm Kernel Driver <code>ssd1306_ipc.ko</code>) và 4 tầng STM32 đang chạy đồng bộ. Hãy bấm thử <code>Kill -9 ipc-hmi-cluster</code>: màn HDMI khởi động lại nhưng màn OLED <code>P-R-N-D</code> vẫn sáng 100%!
+          </div>
+        </div>
+
+        <!-- ==================== DEEP DIVE: EMBEDDEDLINUX.BLOG SSD1306 TRACE, DTB & KERNEL DRIVER ==================== -->
+        <h3 id="ssd1306-kernel-dtb">📟 Phân Tích Chuyên Sâu Theo Bài Viết <code>embeddedlinux.blog</code>: Trace Luồng <code>i2c_master_send()</code>, Device Tree <code>&amp;i2c1</code> &amp; Nâng Cấp Thành Kernel Driver + Service Hiển Thị <code>P-R-N-D</code></h3>
+        <p>
+          Việc em phát hiện bài viết <em>"Bring-up SSD1306 qua I2C"</em> và bổ sung chiếc màn <strong>OLED SSD1306 I2C (<code>0x3C</code>)</strong> đang có sẵn vào dự án là một <strong>nước đi cực kỳ đắt giá</strong>! Trước đó, phía Raspberry Pi của chúng ta mới chỉ làm việc ở User-space (`Qt`, `Serial`, `libcamera`); nay với `SSD1306`, dự án của em chính thức có trọn vẹn mảnh ghép <strong>Lập trình Linux Kernel Character/I2C Device Driver (`.ko`) + Tự viết Device Tree Overlay (`.dts` → `.dtbo`) + Trace mã nguồn Kernel Bus Driver</strong> — đồng thời giải quyết hoàn hảo yêu cầu <strong>NFR-3 (Màn hình hiển thị an toàn độc lập khi HMI chính gặp sự cố)</strong> trong đề bài PDF!
+        </p>
+
+        <h4>1. Giải Phẫu Luồng Gọi Hàm <code>i2c_master_send()</code> Trong Nhân Linux 6.6 Trên Raspberry Pi 3B+</h4>
+        <p>
+          Đúng như hướng dẫn trace code trong bài viết của tác giả Tuấn Trương Nho (từ bộ mã nguồn <code>ssd1306_lib.c</code> + <code>ssd1306_driver.c</code>), mọi thao tác khởi tạo thanh ghi và đẩy pixel ra màn hình OLED trong Linux Kernel đều đi qua hàm cửa ngõ <strong><code>i2c_master_send(client, buff, len)</code></strong>. Khi ta lần theo dấu vết từ tầng User-space <code>ipc-oled-hud.service</code> xuyên qua nhân <code>Linux 6.6 (scarthgap)</code> xuống tận chân vật lý <code>Pin 3 (GPIO 2 SDA1)</code> &amp; <code>Pin 5 (GPIO 3 SCL1)</code>, toàn bộ đường đi diễn ra như sơ đồ dưới đây:
+        </p>
+
+        <div class="diagram-box">
+          <img src="./docs/ssd1306_kernel_i2c_trace_flow.svg" alt="Sơ đồ Trace luồng i2c_master_send() từ User-space xuyên qua Linux I2C Core xuống bcm2835_i2c_xfer và SSD1306" />
+          <div class="diagram-caption">Hình 0.2c — Sơ đồ Trace đầy đủ 4 tầng: `ipc-oled-hud.service` (`write`) → `ssd1306_ipc.ko` (`i2c_master_send`) → `i2c-core-base.c` (`adap->algo->master_xfer`) → `i2c-bcm2835.c` (`bcm2835_i2c_xfer`) → Khối cứng `BSC1` → `SSD1306 (0x3C)`</div>
+        </div>
+
+        <div class="callout theory">
+          <div class="callout-title">🔍 4 Điểm Cốt Lõi Em Cần Nắm Chắc Từ Bài Viết &amp; Khi Đưa Lên Kernel 6.6 (Yocto <code>scarthgap</code>)</div>
+          <ol>
+            <li><strong>Cách Kernel tìm ra đúng hàm <code>bcm2835_i2c_xfer()</code> giữa hàng trăm chip I2C khác nhau:</strong> Tầng lõi <code>drivers/i2c/i2c-core-base.c</code> không hề biết chip Broadcom là ai — nó chỉ gọi con trỏ hàm trừu tượng <code>adap-&gt;algo-&gt;master_xfer(adap, msgs, num)</code> <em>(lưu ý như bài blog chỉ rất chuẩn: từ Kernel 6.12+ field này có thêm tên mới <code>.xfer</code>, còn trên Kernel 6.6 của nhánh Yocto <code>scarthgap</code> đang dùng đúng <code>.master_xfer = bcm2835_i2c_xfer</code>)</em>. Khi build Kernel cho Pi 3B+, cờ <strong><code>CONFIG_I2C_BCM2835=y</code></strong> trong <code>.config</code> kích hoạt dòng <code>obj-$(CONFIG_I2C_BCM2835) += i2c-bcm2835.o</code> trong <code>drivers/i2c/busses/Makefile</code>, gắn bộ điều khiển phần cứng <strong>BSC1 (<code>i2c@7e804000</code>)</strong> vào con trỏ hàm đó!</li>
+            <li><strong>Tại sao bài viết phải port <code>i2c-bcm2835.c</code> sang U-Boot, còn dự án Yocto Automotive của ta dùng thẳng Linux Kernel Driver?</strong>
+              <ul>
+                <li>Trong bài viết OpenWrt RPi4, tác giả muốn hiện chữ ngay trong <strong>U-Boot</strong> (trước khi Linux chạy), mà U-Boot gốc chưa có driver I2C cho BCM2835 nên phải port từ Linux sang.</li>
+                <li>Trên hệ thống Cụm đồng hồ ô tô (<strong>NFR-1: Boot &lt; 2 giây</strong>): Nếu chèn thêm U-Boot vào sau <code>start.elf</code> sẽ làm chậm thời gian khởi động mất ~1.5 giây! Thay vào đó, ta để GPU <code>start.elf</code> trộn thẳng <code>ssd1306-ipc.dtbo</code> rồi nhảy trực tiếp vào Linux Kernel. Ngay giây thứ <code>~1.1</code> khi Kernel nạp <code>ssd1306_ipc.ko</code>, hàm <code>ssd1306_probe()</code> lập tức bật sáng màn OLED hiện logo <strong><code>EV-VCU BOOTING...</code></strong>, đồng thời tạo ra device node <strong><code>/dev/ssd1306_ipc</code></strong> cho <code>ipc-oled-hud.service</code> vẽ số <strong><code>P - R - N - D</code></strong> suốt quá trình lái xe!</li>
+              </ul>
+            </li>
+            <li><strong>3 nâng cấp bắt buộc so với code mẫu <code>SnakeGame_in_BBB</code> để chạy mượt &amp; không Kernel Panic trên Kernel 6.6 (64-bit):</strong>
+              <ul>
+                <li><em>Đổi chữ ký API Kernel 6.6:</em> Trong Kernel 6.6, hàm <code>class_create("ssd1306_ipc")</code> chỉ còn <strong>1 tham số</strong> (đã bỏ <code>THIS_MODULE</code> từ 6.4), hàm <code>ssd1306_probe(struct i2c_client *client)</code> chỉ còn <strong>1 tham số</strong> (bỏ <code>i2c_device_id</code> từ 6.3), và <code>ssd1306_remove()</code> trả về kiểu <strong><code>void</code></strong> thay vì <code>int</code>.</li>
+                <li><em>Chống tràn bộ đệm Kernel &amp; Race Condition:</em> Code mẫu BBB dùng mảng tĩnh <code>char kernel_buff[50]</code> không chặn biên khi <code>copy_from_user()</code> (ghi quá 50 byte sẽ gây lỗi bộ nhớ Kernel!). Ở Công đoạn 1, ta cấp phát bằng <code>devm_kzalloc()</code> gắn theo <code>client-&gt;dev</code>, khóa <code>struct mutex lock</code> và kiểm tra biên chặt chẽ.</li>
+                <li><em>Tăng tốc vẽ <code>P-R-N-D</code> gấp 40 lần bằng Burst Transfer <code>0x40</code>:</em> Thay vì gửi lẻ từng cột pixel (1024 lần gọi <code>i2c_master_send</code> 2-byte mất ~350ms nhìn thấy vết quét), ta gom nguyên 1 khung đệm RAM <code>1024 bytes</code> (8 Pages × 128 cột) và bắn <strong>1 lần duy nhất <code>i2c_master_send(client, [0x40, 1024 bytes...], 1025)</code></strong> ở tốc độ I2C 400kHz → cập nhật toàn màn hình OLED chỉ mất <strong><code>~22 ms</code> (~45 FPS mượt tức thì)</strong>!</li>
+              </ul>
+            </li>
+          </ol>
+        </div>
+
+        <h4>2. Sơ Đồ Quy Trình 4 Bước: Từ Device Tree (<code>&amp;i2c1</code>) → Kernel Probe (<code>UU @ 0x3C</code>) → <code>ipc-oled-hud.service</code></h4>
+        <div class="diagram-box">
+          <img src="./docs/ssd1306_dtb_probe_service_flow.svg" alt="Quy trình 4 bước từ Device Tree Overlay ssd1306-ipc.dtbo tới Kernel Probe và Service hiển thị P-R-N-D" />
+          <div class="diagram-caption">Hình 0.2d — Hành trình khép kín ở Công đoạn 1 &amp; Công đoạn 4: Khai báo `ssd1306@3c` trong `&amp;i2c1` → Trộn `.dtbo` → Tự động khớp `compatible = "tnt19,ssd1306"` tạo `/dev/ssd1306_ipc` → Service đọc Shared Memory vẽ cấp số P-R-N-D</div>
+        </div>
+
+        <!-- ==================== INTERACTIVE SIMULATOR 4: SSD1306 I2C CONTROL BYTE & 8-PAGE GDDRAM LAB ==================== -->
+        <h4 id="live-ssd1306-sim">📟 Tương Tác Trực Quan 4: Phòng Lab Mô Phỏng Thanh Ghi <code>SSD1306</code>, Control Byte (<code>0x00</code> vs <code>0x40</code>) &amp; 8 Trang Nhớ <code>GDDRAM</code></h4>
+        <p>
+          Trong code <code>ssd1306_lib.c</code> của bài viết có hàm <code>ssd1306_write(module, bool is_cmd, char data)</code>: tại sao lúc thì gửi byte đầu là <strong><code>0x00</code></strong>, lúc lại gửi <strong><code>0x40</code></strong>? Hãy bấm từng lệnh dưới đây để xem chính xác gói xung I2C mà <code>i2c_master_send()</code> đẩy xuống chân <code>GPIO 2 (SDA1) / GPIO 3 (SCL1)</code> và cách 8 dải băng ngang (<code>Page 0..Page 7</code>) của màn hình OLED được lấp đầy:
+        </p>
+
+        <div class="sim-shell" style="padding:18px 20px;">
+          <div class="sim-btn-row">
+            <button class="sim-btn active" onclick="oledLabRun('init', this)">1. Probe Init (19 lệnh 0xAE → 0xAF)</button>
+            <button class="sim-btn" onclick="oledLabRun('contrast', this)">2. Chỉnh Độ sáng (0x00 · 0x81 · 0xFF)</button>
+            <button class="sim-btn" onclick="oledLabRun('cursor', this)">3. Đặt Con trỏ Page 2, Col 16 (0x21 / 0x22)</button>
+            <button class="sim-btn" onclick="oledLabRun('gear_r', this)">4. Burst Pixel Số [ R ] + Cảnh báo Lùi (0x40)</button>
+            <button class="sim-btn" onclick="oledLabRun('gear_d', this)">5. Burst Khung 1KB Số [ D ] 88 km/h (0x40)</button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 290px;gap:16px;align-items:center;margin-top:10px;">
+            <div>
+              <div style="font-size:11.3px;font-weight:800;color:#38bdf8;margin-bottom:5px;">LỆNH GỌI TRONG KERNEL DRIVER (<code>ssd1306_lib.c</code>):</div>
+              <div id="oledLabCode" style="font-family:var(--font-mono);font-size:12px;background:#070d18;color:#e2e8f0;padding:10px 12px;border-radius:8px;border:1px solid #1e3a5f;"></div>
+
+              <div style="font-size:11.3px;font-weight:800;color:#fbbf24;margin:10px 0 5px;">KHUNG XUNG VẬT LÝ TRÊN DÂY SDA1 / SCL1 (<code>bcm2835_i2c_xfer</code>):</div>
+              <div id="oledLabWire" style="font-family:var(--font-mono);font-size:12px;background:#111c30;color:#fde68a;padding:10px 12px;border-radius:8px;border:1px solid #b45309;word-break:break-word;"></div>
+            </div>
+
+            <!-- 8-Page GDDRAM Visual Map -->
+            <div class="sim-panel" style="text-align:center;">
+              <div style="font-size:11px;font-weight:800;color:#93c5fd;margin-bottom:6px;">BẢN ĐỒ 8 PAGES GDDRAM (128×64)</div>
+              <div id="gddramPages" style="display:flex;flex-direction:column;gap:3px;font-family:var(--font-mono);font-size:10.2px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MASTER 8-STAGE ROADMAP -->
+        <h3>🗺️ Lộ Trình Triển Khai Chia Nhỏ 8 Công Đoạn &amp; 8 Cổng Kiểm Thử (Test Gate 0 → Test Gate 7)</h3>
+        <div class="diagram-box">
+          <img src="./docs/ipc_project_roadmap.svg" alt="Lộ trình 8 Công đoạn triển khai dự án IPC & VCU Ô tô điện" />
+          <div class="diagram-caption">Hình 0.2b — Lộ trình 8 Công đoạn chuẩn quy trình V-Model thu nhỏ trong ngành Automotive (Xây từng Tầng trên STM32 và từng Service độc lập trên Yocto)</div>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 0: YOCTO AUTOMOTIVE BSP, EGLFS, PL011 UART0 & OV5647 ==================== -->
+      <section class="card" id="stage0">
+        <span class="stage-eyebrow">★ CÔNG ĐOẠN 0 · ĐANG MỞ KHÓA THỰC HÀNH</span>
+        <h2 style="margin-top:14px;">Công Đoạn 0: Dựng Yocto Automotive BSP (<code>scarthgap</code>), Layer <code>meta-rpi3-ipc</code>, Đồ Họa <code>Qt EGLFS</code> HDMI &amp; Giải Phóng <code>PL011 UART0 (/dev/ttyAMA0)</code></h2>
+        <p>
+          <strong>Mục tiêu Công đoạn 0:</strong> Xây dựng hệ điều hành Embedded Linux tối ưu chuyên dụng cho Cụm đồng hồ số trên Raspberry Pi 3B+ (tận dụng 100% kho <code>downloads</code> và <code>sstate-cache</code> từ máy Linux của em để tiết kiệm hàng giờ tải gói), giải quyết dứt điểm <strong>bài toán tranh chấp cổng UART giữa Linux Console / Bluetooth và Bus STM32</strong>, bật kiến trúc đồ họa tăng tốc phần cứng <strong>Qt5 <code>EGLFS</code> trực tiếp trên HDMI</strong> (không qua X11/Wayland) và giữ sẵn đường ống <strong>Camera Lùi <code>OV5647</code></strong>.
+        </p>
+
+        <!-- THEORY 1: RPI 3B+ PL011 (ttyAMA0) VS MINI-UART (ttyS0) & GETTY TRAP -->
+        <h3 id="s0-theory-uart">🧠 Lý Thuyết Chuyên Sâu 1 (Kinh Nghiệm Xương Máu Trên Pi 3B+): Tại Sao Phải Hoán Đổi <code>PL011 (/dev/ttyAMA0)</code> Khỏi Bluetooth Và Cấm Tuyệt Đối <code>agetty</code>?</h3>
+        <p>
+          Rất nhiều bạn 1 năm kinh nghiệm cắm dây UART từ STM32 vào chân <code>Pin 8 (GPIO14)</code> / <code>Pin 10 (GPIO15)</code> trên Raspberry Pi 3B+ gặp cảnh: <em>"Lúc đầu nhận đúng vài gói, lúc GPU vẽ QML nặng thì gói tin rớt Checksum hàng loạt, hoặc tự nhiên STM32 nhận được chuỗi rác <code>Poky (Yocto Project) ttyS0 login:</code>!"</em>. Nhìn sơ đồ phần cứng bên trong chip <strong>BCM2837B0</strong> dưới đây em sẽ hiểu tận gốc:
+        </p>
+
+        <div class="diagram-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 340" width="940" height="340" font-family="Inter, Segoe UI, sans-serif">
+            <defs>
+              <marker id="uRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#dc2626"/>
+              </marker>
+              <marker id="uGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+              </marker>
+            </defs>
+            <rect x="0" y="0" width="940" height="340" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+
+            <!-- Left: Default Broken Setup -->
+            <rect x="20" y="20" width="435" height="235" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="1.6"/>
+            <rect x="32" y="32" width="411" height="25" rx="5" fill="#dc2626"/>
+            <text x="44" y="49" font-size="11.2" font-weight="800" fill="#ffffff">❌ MẶC ĐỊNH CỦA PI 3B+ (THẢM HỌA CHO BUS CAN-UART)</text>
+
+            <rect x="34" y="70" width="195" height="76" rx="7" fill="#ffffff" stroke="#fca5a5" stroke-width="1.4"/>
+            <text x="44" y="90" font-size="11.5" font-weight="800" fill="#991b1b">mini-UART (/dev/ttyS0)</text>
+            <text x="44" y="108" font-size="10.5" fill="#7f1d1d">• Xung nhịp ăn theo GPU VPU!</text>
+            <text x="44" y="124" font-size="10.5" fill="#7f1d1d">• GPU đổi xung → Trôi Baudrate!</text>
+            <text x="44" y="139" font-size="10.5" fill="#7f1d1d">• FIFO bé tí (8-byte) → Tràn byte</text>
+
+            <rect x="250" y="70" width="190" height="76" rx="7" fill="#ffffff" stroke="#ef4444" stroke-width="1.4"/>
+            <text x="260" y="90" font-size="11.5" font-weight="800" fill="#991b1b">Chân GPIO 14 / 15</text>
+            <text x="260" y="108" font-size="10.5" fill="#7f1d1d">Bị systemd bật `serial-getty`!</text>
+            <text x="260" y="124" font-size="10.5" fill="#7f1d1d">→ Linux vừa tranh đọc byte</text>
+            <text x="260" y="139" font-size="10.5" fill="#7f1d1d">  0xAA 0x55 vừa xả chữ login!</text>
+
+            <line x1="229" y1="108" x2="248" y2="108" stroke="#dc2626" stroke-width="2" marker-end="url(#uRed)"/>
+
+            <rect x="34" y="160" width="406" height="78" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+            <text x="46" y="182" font-size="11.3" font-weight="700" fill="#334155">Trong khi đó bộ UART xịn nhất `ARM PL011 (/dev/ttyAMA0)`...</text>
+            <text x="46" y="201" font-size="10.8" fill="#475569">Lại bị nối ngầm sang chip Bluetooth `BCM43455` (mà dự án của ta</text>
+            <text x="46" y="218" font-size="10.8" fill="#475569">Out-of-Scope không hề dùng tới Bluetooth!)</text>
+
+            <!-- Right: Automotive Grade Setup -->
+            <rect x="485" y="20" width="435" height="235" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <rect x="497" y="32" width="411" height="25" rx="5" fill="#059669"/>
+            <text x="509" y="49" font-size="11.2" font-weight="800" fill="#ffffff">✅ CẤU HÌNH CHUẨN AUTOMOTIVE BSP CỦA CHÚNG TA</text>
+
+            <rect x="499" y="70" width="202" height="84" rx="7" fill="#ffffff" stroke="#10b981" stroke-width="1.6"/>
+            <text x="509" y="90" font-size="11.5" font-weight="800" fill="#065f46">ARM PL011 (/dev/ttyAMA0)</text>
+            <text x="509" y="108" font-size="10.5" fill="#047857">• Clock độc lập cố định 48MHz!</text>
+            <text x="509" y="124" font-size="10.5" fill="#047857">• Hardware FIFO sâu 16×32-bit</text>
+            <text x="509" y="140" font-size="10.5" font-weight="700" fill="#065f46">• Sai số Baud 115200 &lt; 0.02%</text>
+
+            <rect x="722" y="70" width="184" height="84" rx="7" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+            <text x="732" y="90" font-size="11.5" font-weight="800" fill="#065f46">GPIO 14/15 → STM32</text>
+            <text x="732" y="108" font-size="10.5" fill="#047857">• Tắt sạch getty &amp; kernel log</text>
+            <text x="732" y="124" font-size="10.5" fill="#047857">• 100% độc quyền cho VCU</text>
+            <text x="732" y="140" font-size="10.5" font-weight="700" fill="#0369a1">• Debug Pi qua SSH Wi-Fi/LAN</text>
+
+            <line x1="701" y1="112" x2="720" y2="112" stroke="#059669" stroke-width="2.2" marker-end="url(#uGreen)"/>
+
+            <rect x="499" y="166" width="407" height="72" rx="7" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.3"/>
+            <text x="511" y="187" font-size="11.2" font-weight="800" fill="#065f46">2 Dòng Cấu Hình Yocto Giải Quyết Triệt Để:</text>
+            <text x="511" y="206" font-size="10.8" font-family="JetBrains Mono, monospace" fill="#0f172a">1. dtoverlay=miniuart-bt   (Trả PL011 ttyAMA0 ra GPIO 14/15)</text>
+            <text x="511" y="223" font-size="10.8" font-family="JetBrains Mono, monospace" fill="#0f172a">2. SERIAL_CONSOLES = ""    (Cấm systemd mở login trên UART)</text>
+
+            <!-- Bottom Summary Bar -->
+            <rect x="20" y="270" width="900" height="52" rx="8" fill="#1e293b"/>
+            <text x="36" y="292" font-size="11.8" font-weight="800" fill="#38bdf8">💡 MẸO THỰC CHIẾN KHI KHÔNG DÙNG SERIAL CONSOLE:</text>
+            <text x="36" y="310" font-size="11.2" fill="#e2e8f0">Vì Pi 3B+ của em đã cắm thẳng màn hình HDMI (nhìn thấy log khởi động trực tiếp trên TV/Monitor!) và có cổng Ethernet + Wi-Fi cấu hình sẵn `wpa_supplicant` tự nối mạng lúc boot, ta SSH vào Pi cực mượt mà vẫn giữ cổng `GPIO 14/15 (/dev/ttyAMA0)` tinh khiết 100% cho mạng xe hơi!</text>
+          </svg>
+          <div class="diagram-caption">Hình 0.3 — So sánh kiến trúc UART mặc định của Pi 3B+ và cách hoán đổi `PL011 (/dev/ttyAMA0)` dành riêng cho giao thức nhị phân CAN-over-UART</div>
+        </div>
+
+        <!-- THEORY 2: QT EGLFS KMS/DRM DIRECT TO HDMI -->
+        <h3 id="s0-theory-eglfs">🧠 Lý Thuyết Chuyên Sâu 2: Kiến Trúc Đồ Họa Ô Tô — Tại Sao Cụm Đồng Hồ Số Chạy <code>Qt EGLFS (KMS/DRM)</code> Mà Không Chạy X11 Hay Wayland?</h3>
+        <p>
+          Trong mục tiêu phi chức năng <strong>NFR-1</strong> của đề bài yêu cầu: <strong>Boot nhanh</strong> và <strong>duy trì ≥ 30–60 FPS mượt mà</strong> trên phần cứng chỉ có <strong>1GB RAM</strong> của Raspberry Pi 3B+. Nếu em cài bản Linux Desktop (X11 hoặc Wayland Weston), riêng Window Manager đã ngốn mất 250–350MB RAM và mất thêm 3–5 giây khởi động!
+        </p>
+        <p>
+          Trong ngành công nghiệp Digital Cockpit thực tế, ứng dụng Cụm đồng hồ là chủ nhân duy nhất của màn hình nên người ta dùng kiến trúc <strong><code>EGLFS</code> (EGL Full-Screen)</strong> kết hợp <strong><code>GBM / KMS / DRM</code></strong>:
+        </p>
+
+        <div class="diagram-box">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 210" width="940" height="210" font-family="Inter, Segoe UI, sans-serif">
+            <defs>
+              <marker id="eArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4f46e5"/>
+              </marker>
+            </defs>
+            <rect x="0" y="0" width="940" height="210" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+            <text x="26" y="30" font-size="11.5" font-weight="800" fill="#334155" letter-spacing="0.7">ĐƯỜNG ỐNG ĐỒ HỌA ZERO-COMPOSITOR TRÊN RASPBERRY PI 3B+ (QT_QPA_PLATFORM=eglfs)</text>
+
+            <rect x="24" y="50" width="200" height="92" rx="9" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6"/>
+            <text x="36" y="74" font-size="12" font-weight="800" fill="#312e81">1. Ứng dụng IPC QML</text>
+            <text x="36" y="93" font-size="10.8" fill="#4338ca">Qt Quick Scene Graph</text>
+            <text x="36" y="110" font-size="10.8" fill="#4338ca">Gom toàn bộ kim, số, icon</text>
+            <text x="36" y="126" font-size="10.5" font-weight="700" fill="#3730a3">thành các lệnh OpenGL ES 2.0</text>
+            <line x1="224" y1="96" x2="254" y2="96" stroke="#4f46e5" stroke-width="2" marker-end="url(#eArr)"/>
+
+            <rect x="256" y="50" width="205" height="92" rx="9" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+            <text x="268" y="74" font-size="12" font-weight="800" fill="#0c4a6e">2. Mesa V3D + GBM</text>
+            <text x="268" y="93" font-size="10.8" fill="#0369a1">Plugin `eglfs_kms` cấp phát</text>
+            <text x="268" y="110" font-size="10.8" fill="#0369a1">Double-Buffer trực tiếp trong</text>
+            <text x="268" y="126" font-size="10.5" font-weight="700" fill="#075985">vùng nhớ CMA 256MB / GPU</text>
+            <line x1="461" y1="96" x2="491" y2="96" stroke="#4f46e5" stroke-width="2" marker-end="url(#eArr)"/>
+
+            <rect x="493" y="50" width="205" height="92" rx="9" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.6"/>
+            <text x="505" y="74" font-size="12" font-weight="800" fill="#134e4a">3. Kernel DRM/KMS</text>
+            <text x="505" y="93" font-size="10.8" fill="#0f766e">Driver `vc4-kms-v3d`</text>
+            <text x="505" y="110" font-size="10.8" fill="#0f766e">(`/dev/dri/card0` &amp; `card1`)</text>
+            <text x="505" y="126" font-size="10.5" font-weight="700" fill="#115e59">Lật trang (Page-Flip) theo VSync</text>
+            <line x1="698" y1="96" x2="728" y2="96" stroke="#4f46e5" stroke-width="2" marker-end="url(#eArr)"/>
+
+            <rect x="730" y="50" width="186" height="92" rx="9" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+            <text x="742" y="74" font-size="12" font-weight="800" fill="#14532d">4. Màn Hình HDMI</text>
+            <text x="742" y="93" font-size="10.8" fill="#166534">1280×720 / 1920×1080</text>
+            <text x="742" y="110" font-size="10.8" fill="#166534">Khóa cứng 60.0 FPS mượt!</text>
+            <text x="742" y="126" font-size="10.5" font-weight="800" fill="#15803d">RAM tiêu thụ chỉ ~45 MB</text>
+
+            <rect x="24" y="156" width="892" height="38" rx="7" fill="#f1f5f9" stroke="#cbd5e1"/>
+            <text x="38" y="180" font-size="11.3" fill="#334155"><strong>Lưu ý thực chiến trên Pi 3B+ (Kernel 6.6):</strong> Driver `vc4-kms-v3d` tách làm 2 node DRM: một node là Display Scanout (`vc4`, nối ra HDMI) và một node là 3D Render (`v3d`). Ta sẽ cấu hình sẵn file `/etc/qt-kms.json` để `eglfs_kms` luôn chọn đúng cổng `HDMI-A-1` ngay lập tức!</text>
+          </svg>
+          <div class="diagram-caption">Hình 0.4 — Đường đi khung hình trực tiếp từ Qt Quick QML xuống cổng HDMI qua `eglfs_kms` (Không tốn bất kỳ tiến trình X11/Wayland trung gian nào)</div>
+        </div>
+
+        <!-- THEORY 3: REUSING V4L2 YOCTO CACHE + META-QT5 VS META-QT6 -->
+        <h3 id="s0-theory-cache">🧠 Lý Thuyết Chuyên Sâu 3: Chiến Lược Chọn <code>meta-qt5</code> Trên Nhánh <code>scarthgap</code> &amp; Tái Sử Dụng Kho Cache Có Sẵn</h3>
+        <div class="callout theory">
+          <div class="callout-title">💡 Quyết Định Kiến Trúc Của Senior: Tại Sao Khuyên Dùng <code>meta-qt5</code> (Qt 5.15 LTS) Cho Pi 3B+ 1GB RAM Trên Yocto <code>scarthgap</code>?</div>
+          <ul>
+            <li><strong>Tương thích tuyệt đối &amp; Build nhanh gấp 3 lần:</strong> Trên Yocto <code>scarthgap</code>, nếu dùng <code>meta-qt6</code>, BitBake bắt buộc phải biên dịch toàn bộ bộ công cụ <code>qtbase-native</code> + <code>qtdeclarative-native</code> + <code>qtshadertools-native</code> trên máy chủ trước rồi mới biên dịch chéo cho ARM64 (tốn thêm ~25GB ổ cứng và rất dễ tràn RAM máy build). Trong khi đó <strong><code>meta-qt5</code> (nhánh <code>scarthgap</code>)</strong> cực kỳ gọn nhẹ, ăn khớp hoàn hảo với GPU OpenGL ES 2.0 (<code>VideoCore IV</code>) của Pi 3B+ và cung cấp đầy đủ 100% tính năng ta cần: <code>QtQuick 2.15</code>, <code>QtQuick.Controls 2</code>, <code>QtQuick.Layouts</code>, <code>QtSerialPort</code> và <code>QtMultimedia / GStreamer</code>!</li>
+            <li><strong>Tái sử dụng 100% Cache cũ từ dự án V4L2:</strong> Bằng cách trỏ <code>DL_DIR</code> và <code>SSTATE_DIR</code> về kho <code>/home/lamnt/yocto/...</code> sẵn có của em, toàn bộ Toolchain GCC ARM64, Linux Kernel 6.6, glibc, systemd, GStreamer và <code>libcamera</code> <strong>sẽ không phải build lại từ đầu</strong> — BitBake chỉ biên dịch thêm riêng các gói Qt5!</li>
+          </ul>
+        </div>
+
+        <!-- STEP-BY-STEP PRACTICAL EXECUTION FOR STAGE 0 -->
+        <h3 id="s0-steps">🛠️ Hướng Dẫn Thực Hành Từng Bước Từ A → Z (Công Đoạn 0)</h3>
+
+        <p><strong>Việc 0.1 — Khởi tạo cây thư mục Yocto độc lập <code>/home/lamnt/yocto-ipc</code> &amp; Clone thêm <code>meta-qt5</code> (nhánh <code>scarthgap</code>):</strong></p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy trên máy Linux Build Host)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>mkdir -p /home/lamnt/yocto-ipc
+cd /home/lamnt/yocto-ipc
+
+# Mượn Git objects trực tiếp từ thư mục yocto cũ (clone hoàn tất chỉ trong vài giây!)
+git clone -b scarthgap --reference-if-able /home/lamnt/yocto/poky https://git.yoctoproject.org/poky.git
+git clone -b scarthgap --reference-if-able /home/lamnt/yocto/meta-openembedded https://git.openembedded.org/meta-openembedded.git
+git clone -b scarthgap --reference-if-able /home/lamnt/yocto/meta-raspberrypi https://git.yoctoproject.org/meta-raspberrypi.git
+
+# Clone thêm layer đồ họa công nghiệp meta-qt5 đúng nhánh scarthgap
+git clone -b scarthgap https://github.com/meta-qt5/meta-qt5.git</pre>
+        </div>
+
+        <p><strong>Việc 0.2 — Khởi tạo môi trường Build &amp; Tạo Custom Layer <code>meta-rpi3-ipc</code>:</strong></p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash — Đăng ký đầy đủ Layers vào conf/bblayers.conf</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>cd /home/lamnt/yocto-ipc
+source poky/oe-init-build-env build
+
+bitbake-layers add-layer \
+    ../meta-openembedded/meta-oe \
+    ../meta-openembedded/meta-python \
+    ../meta-openembedded/meta-multimedia \
+    ../meta-openembedded/meta-networking \
+    ../meta-raspberrypi \
+    ../meta-qt5
+
+bitbake-layers create-layer ../meta-rpi3-ipc
+rm -rf ../meta-rpi3-ipc/recipes-example
+bitbake-layers add-layer ../meta-rpi3-ipc
+
+mkdir -p ../meta-rpi3-ipc/recipes-core/images
+mkdir -p ../meta-rpi3-ipc/recipes-qt/qt5</pre>
+        </div>
+
+        <p>Cập nhật file <code>/home/lamnt/yocto-ipc/meta-rpi3-ipc/conf/layer.conf</code> (khai báo phụ thuộc rõ ràng vào <code>qt5-layer</code> và <code>raspberrypi</code>):</p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>/home/lamnt/yocto-ipc/meta-rpi3-ipc/conf/layer.conf</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>BBPATH .= ":${LAYERDIR}"
+
+BBFILES += "${LAYERDIR}/recipes-*/*/*.bb \
+            ${LAYERDIR}/recipes-*/*/*.bbappend"
+
+BBFILE_COLLECTIONS += "meta-rpi3-ipc"
+BBFILE_PATTERN_meta-rpi3-ipc = "^${LAYERDIR}/"
+BBFILE_PRIORITY_meta-rpi3-ipc = "10"
+
+LAYERDEPENDS_meta-rpi3-ipc = "core raspberrypi openembedded-layer multimedia-layer qt5-layer"
+LAYERSERIES_COMPAT_meta-rpi3-ipc = "scarthgap"</pre>
+        </div>
+
+        <p><strong>Việc 0.3 — Cấu hình <code>qtbase_%.bbappend</code> để bật tăng tốc phần cứng <code>EGLFS + KMS/GBM + OpenGL ES 2.0</code> (tắt X11):</strong></p>
+        <p>
+          Mặc định <code>qtbase</code> trong <code>meta-qt5</code> chưa bật plugin <code>eglfs</code> và <code>kms/gbm</code> nếu Distro không bật X11. Tạo file <code>.bbappend</code> nhỏ gọn sau để ép Qt biên dịch đúng bộ dựng hình phần cứng cho VideoCore IV:
+        </p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>/home/lamnt/yocto-ipc/meta-rpi3-ipc/recipes-qt/qt5/qtbase_%.bbappend</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre># Bật tăng tốc phần cứng OpenGL ES2, EGLFS trực tiếp qua DRM/KMS/GBM và hỗ trợ bàn phím/font chữ đẹp
+PACKAGECONFIG:append = " gles2 eglfs kms gbm fontconfig libinput sql-sqlite"
+PACKAGECONFIG:remove = "gl xcb tests examples"</pre>
+        </div>
+
+        <p><strong>Việc 0.4 — Tạo Recipe Ảnh Hệ Điều Hành Cụm Đồng Hồ <code>ipc-image.bb</code>:</strong></p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>/home/lamnt/yocto-ipc/meta-rpi3-ipc/recipes-core/images/ipc-image.bb</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>SUMMARY = "Automotive EV Digital Cockpit (IPC) &amp; VCU Linux Image for Raspberry Pi 3B+"
+LICENSE = "MIT"
+
+require recipes-core/images/core-image-base.bb
+
+IMAGE_FEATURES += "ssh-server-openssh tools-debug hwcodecs"
+
+IMAGE_INSTALL:append = " \
+    kernel-modules \
+    i2c-tools \
+    v4l-utils \
+    media-ctl \
+    drm-utils \
+    qtbase \
+    qtbase-plugins \
+    qtdeclarative \
+    qtdeclarative-qmlplugins \
+    qtquickcontrols2 \
+    qtquickcontrols2-qmlplugins \
+    qtgraphicaleffects-qmlplugins \
+    qtserialport \
+    qtmultimedia \
+    qtmultimedia-plugins \
+    qtmultimedia-qmlplugins \
+    ttf-dejavu-sans \
+    ttf-dejavu-sans-mono \
+    libcamera \
+    libcamera-gst \
+    gstreamer1.0 \
+    gstreamer1.0-plugins-base \
+    gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-bad \
+"
+
+# Dự phòng 512MB trống trên RootFS cho dữ liệu NVRAM (/var/lib/ipc), log DTC &amp; binary test
+IMAGE_ROOTFS_EXTRA_SPACE = "524288"</pre>
+        </div>
+
+        <p><strong>Việc 0.5 — Khóa Cấu Hình Toàn Cục Trong <code>/home/lamnt/yocto-ipc/build/conf/local.conf</code>:</strong></p>
+        <p>
+          Chú ý 3 điểm vàng mà chúng ta đã phân tích ở phần lý thuyết (và bài học từ dự án V4L2):
+          (1) Tắt X11/Wayland trong <code>DISTRO_FEATURES</code> để chạy thuần <code>EGLFS</code>;
+          (2) Nạp <code>dtoverlay=miniuart-bt</code> + <code>SERIAL_CONSOLES = ""</code> để cổng <code>/dev/ttyAMA0</code> ở chân GPIO 14/15 sạch bóng 100% cho STM32;
+          (3) Bổ sung luôn <code>overlays/ov5647.dtbo</code> và <code>PACKAGECONFIG:append:pn-libcamera = " gst"</code> ngay từ Công đoạn 0 để tới Công đoạn 6 mở Camera Lùi chạy ăn ngay không phải build lại!
+        </p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>/home/lamnt/yocto-ipc/build/conf/local.conf (Dán xuống cuối file)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre># 1. Tái sử dụng 100% kho tải về &amp; sstate-cache đã có trên máy của bạn
+DL_DIR = "/home/lamnt/yocto/downloads"
+SSTATE_DIR = "/home/lamnt/yocto/build/sstate-cache"
+
+# 2. Bản quyền firmware Wi-Fi BCM43455 &amp; Multimedia codecs
+LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch commercial"
+
+# 3. Định nghĩa bo mạch Pi 3B+ 64-bit, systemd và lược bỏ X11/Wayland để chạy thuần Qt EGLFS KMS/DRM
+MACHINE = "raspberrypi3-64"
+INIT_MANAGER = "systemd"
+DISTRO_FEATURES:remove = "x11 wayland"
+DISTRO_FEATURES:append = " opengl pam"
+
+# 4. Kiến trúc DRM/KMS (vc4-kms-v3d), cấp 256MB CMA (cho Đồ họa + Camera DMA) &amp; 128MB GPU
+VC4GRAPHICS = "1"
+VC4DTBO = "vc4-kms-v3d,cma-256"
+GPU_MEM = "128"
+
+# 5. GIẢI PHÓNG PL011 UART0 (/dev/ttyAMA0) CHO STM32 ECU &amp; TẮT GETTY LOGIN TRÊN UART!
+ENABLE_UART = "1"
+SERIAL_CONSOLES = ""
+
+# 6. Bật I2C1 ở tốc độ cao 400kHz (cho màn OLED SSD1306 @ 0x3C) + Overlay miniuart-bt &amp; ov5647
+ENABLE_I2C = "1"
+KERNEL_MODULE_AUTOLOAD:append = " i2c-dev i2c-bcm2835"
+RPI_KERNEL_DEVICETREE_OVERLAYS:append = " overlays/ov5647.dtbo overlays/miniuart-bt.dtbo"
+RPI_EXTRA_CONFIG = "\ndtoverlay=miniuart-bt\ndtparam=i2c_arm=on,i2c_arm_baudrate=400000\ncamera_auto_detect=0\ndtoverlay=ov5647\nhdmi_force_hotplug=1\n"
+
+# 7. Bật sẵn plugin GStreamer libcamerasrc cho Camera Lùi ở Công đoạn 6
+PACKAGECONFIG:append:pn-libcamera = " gst"
+
+# 8. Xuất file ảnh thẻ nhớ nén chuẩn kèm bản đồ khối bmap
+IMAGE_FSTYPES = "wic.bz2 wic.bmap"</pre>
+        </div>
+
+        <p><strong>Việc 0.6 — Chạy Kiểm Tra Dry-Run, Biên Dịch <code>ipc-image</code>, Flash Thẻ Nhớ &amp; Test Loopback Nhị Phân <code>/dev/ttyAMA0</code>:</strong></p>
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash — Kiểm tra Recipe và Build trên Linux Host</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre>cd /home/lamnt/yocto-ipc/build
+bitbake-layers show-recipes ipc-image
+
+# Kiểm tra Dry-Run xác nhận không lỗi phụ thuộc
+bitbake ipc-image -n
+
+# Tiến hành Build ảnh hệ thống Cụm đồng hồ
+bitbake ipc-image</pre>
+        </div>
+
+        <p>
+          Sau khi flash thẻ nhớ, cắm <strong>cáp HDMI</strong> vào màn hình, cắm <strong>cáp mạng LAN (hoặc Wi-Fi)</strong>, và đặc biệt: <strong>lấy 1 sợi dây cắm cái-cái nối tắt chân <code>Pin 8 (GPIO14 TXD)</code> sang chân <code>Pin 10 (GPIO15 RXD)</code> ngay trên Pi 3B+ (chưa cắm STM32 vội!)</strong> để thực hiện bài kiểm định <strong>Hardware Binary Loopback</strong> và <strong>HDMI KMS/EGLFS Smoke Test</strong> dưới đây:
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-hdr"><span>Bash (Chạy qua SSH trên Raspberry Pi 3B+ để nghiệm thu Công đoạn 0)</span><button class="btn-copy" onclick="copyCode(this)">Copy</button></div>
+          <pre># 1. Kiểm tra DRM/KMS đã nhận diện màn hình HDMI (card0 / card1) và CMA = 256MB:
+ls -l /dev/dri/
+cat /sys/class/drm/card*-HDMI-A-1/status
+grep -i CmaTotal /proc/meminfo
+
+# 2. Xác nhận /dev/ttyAMA0 là chip ARM PL011 thật và KHÔNG có tiến trình getty nào chiếm giữ:
+dmesg | grep -iE "ttyAMA0|pl011"
+fuser -v /dev/ttyAMA0 || echo "TUYET VOI: /dev/ttyAMA0 hoan toan sach, khong bi getty chiem!"
+
+# 3. Test Loopback Nhị Phân (Khi đang cắm dây nối tắt Pin 8 <-> Pin 10 trên Pi 3B+):
+# Bắn thử đúng gói CAN-over-UART mẫu: [AA 55 01 01 02 A1 13 B7] ở tốc độ 115200 raw
+stty -F /dev/ttyAMA0 115200 raw -echo -echoe -echok
+(dd if=/dev/ttyAMA0 bs=1 count=8 2&gt;/dev/null | hexdump -v -e '8/1 "%02X " "\n"' &gt; /tmp/uart_loop.hex) &amp;
+RX_PID=$!
+sleep 0.2
+printf '\xAA\x55\x01\x01\x02\xA1\x13\xB7' &gt; /dev/ttyAMA0
+wait $RX_PID
+cat /tmp/uart_loop.hex
+# Kết quả bắt buộc phải in ra đúng 8 byte nguyên vẹn: AA 55 01 01 02 A1 13 B7
+
+# 4. Kiểm tra đồng thời 2 Bus I2C độc lập:
+#    - Bus 1 (/dev/i2c-1, Pin 3/5): Phải thấy màn hình OLED SSD1306 trả lời ở địa chỉ 0x3c!
+#    - Bus 10 (/dev/i2c-10, cáp CSI): Phải thấy Camera Lùi OV5647 ở địa chỉ 0x36 (UU)!
+i2cdetect -y 1 | grep "30:"
+i2cdetect -y 10 | grep "30:"</pre>
+        </div>
+
+        <!-- TEST GATE 0 -->
+        <h3 id="s0-gate">🧪 Cổng Kiểm Thử 0 (Test Gate 0) — Nghiệm Thu Nền Tảng Yocto Automotive BSP</h3>
+        <p><strong>Tick chọn đủ 6 tiêu chí dưới đây khi bo mạch Pi 3B+ vượt qua kiểm định (trạng thái lưu tự động trên trình duyệt):</strong></p>
+        <ul class="checklist" id="gate0-list">
+          <li>
+            <input type="checkbox" id="ipc-g0-1" onchange="saveCheck(this)" />
+            <label for="ipc-g0-1"><strong>Build thành công <code>ipc-image</code> với đầy đủ thư viện Qt5 EGLFS &amp; SerialPort:</strong> Trong <code>/usr/lib/plugins/platforms/</code> trên Pi 3B+ có mặt <code>libqeglfs.so</code> và trong <code>/usr/lib/</code> có <code>libQt5SerialPort.so.5</code>, <code>libQt5Quick.so.5</code>.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="ipc-g0-2" onchange="saveCheck(this)" />
+            <label for="ipc-g0-2"><strong>Cổng HDMI &amp; DRM/KMS sẵn sàng:</strong> Lệnh <code>cat /sys/class/drm/card*-HDMI-A-1/status</code> trả về <code>connected</code> và <code>CmaTotal: 262144 kB</code> (256 MB).</label>
+          </li>
+          <li>
+            <input type="checkbox" id="ipc-g0-3" onchange="saveCheck(this)" />
+            <label for="ipc-g0-3"><strong>Hoán đổi thành công <code>PL011 (/dev/ttyAMA0)</code> &amp; Không bị <code>getty</code> chiếm cổng:</strong> Lệnh <code>fuser -v /dev/ttyAMA0</code> báo trống hoàn toàn, không có tiến trình <code>agetty</code> nào chạy trên <code>ttyAMA0</code>.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="ipc-g0-4" onchange="saveCheck(this)" />
+            <label for="ipc-g0-4"><strong>Pass 100% Bài Test Binary Loopback <code>0xAA 0x55</code> trên Pin 8 ↔ Pin 10:</strong> File <code>/tmp/uart_loop.hex</code> thu về chính xác từng byte <code>AA 55 01 01 02 A1 13 B7</code> (không bị nuốt mất byte <code>0x0A/0x0D</code> nhờ cờ <code>raw -echo</code>).</label>
+          </li>
+          <li>
+            <input type="checkbox" id="ipc-g0-5" onchange="saveCheck(this)" />
+            <label for="ipc-g0-5"><strong>Bus <code>/dev/i2c-1</code> (400kHz) nhận diện màn OLED <code>SSD1306</code> tại ô <code>0x3c</code>:</strong> Đấu 4 dây OLED vào Pin 1 (<code>3.3V</code>), Pin 14 (<code>GND</code>), Pin 3 (<code>SDA1</code>), Pin 5 (<code>SCL1</code>) → gõ <code>i2cdetect -y 1</code> hiện rõ số <strong><code>3c</code></strong> (sẵn sàng để sang Công đoạn 1 viết Driver biến <code>3c</code> thành <code>UU</code>!).</label>
+          </li>
+          <li>
+            <input type="checkbox" id="ipc-g0-6" onchange="saveCheck(this)" />
+            <label for="ipc-g0-6"><strong>Bus <code>/dev/i2c-10</code> nhận diện Camera Lùi <code>OV5647</code> tại ô <code>0x36 (UU)</code>:</strong> Khẳng định 2 bus I2C1 và I2C-10 hoạt động song song hoàn toàn độc lập, sẵn sàng cho Công đoạn 6.</label>
+          </li>
+        </ul>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tình huống / Lỗi thực tế có thể gặp ở Công đoạn 0</th>
+                <th>Nguyên nhân gốc</th>
+                <th>Cách khắc phục dứt điểm</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>BitBake báo lỗi <code>Nothing PROVIDES 'qtquickcontrols2'</code> hoặc thiếu layer</td>
+                <td>Chưa thêm <code>../meta-qt5</code> vào <code>conf/bblayers.conf</code> hoặc sai nhánh.</td>
+                <td>Chạy <code>bitbake-layers show-layers</code> kiểm tra đã có <code>meta-qt5</code> nhánh <code>scarthgap</code> chưa.</td>
+              </tr>
+              <tr>
+                <td>Chạy thử App Qt báo <code>Could not find DRM device</code> hoặc chọn nhầm node <code>v3d</code> thay vì <code>vc4</code></td>
+                <td>Trên Pi 3B+ chạy <code>vc4-kms-v3d</code>, <code>/dev/dri/card0</code> có thể là khối 3D không có cổng xuất HDMI (cổng HDMI nằm ở <code>card1</code> hoặc ngược lại).</td>
+                <td>Tạo file <code>/etc/qt-kms.json</code> chỉ định <code>{"device": "/dev/dri/by-path/platform-soc:gpu-card"}</code> và đặt biến <code>QT_QPA_EGLFS_KMS_CONFIG=/etc/qt-kms.json</code> (sẽ tự động hóa ở Công đoạn 5 &amp; 7).</td>
+              </tr>
+              <tr>
+                <td>Test Loopback <code>/dev/ttyAMA0</code> bị treo hoặc nhận sai byte khi gửi byte <code>0x0A</code> / <code>0x0D</code></td>
+                <td>Linux TTY mặc định bật chế độ <code>icanon</code> (chờ dấu xuống dòng) và tự dịch <code>\n</code> thành <code>\r\n</code> làm hỏng khung nhị phân!</td>
+                <td>Luôn chạy <code>stty -F /dev/ttyAMA0 115200 raw -echo</code> (và trong code C/C++ sau này dùng <code>cfmakeraw(&amp;tty)</code> hoặc <code>QSerialPort</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== UPCOMING STAGES PREVIEW (STAGES 1 -> 7) ==================== -->
+      <section class="card" id="roadmap-next">
+        <span class="stage-eyebrow" style="background:var(--indigo-soft);color:var(--indigo);">LỘ TRÌNH CUỐN CHIẾU · MỞ KHÓA TỪNG BƯỚC SAU GATE 0</span>
+        <h2 style="margin-top:14px;">Bản Đồ Chi Tiết Các Công Đoạn Tiếp Theo (Công Đoạn 1 → Công Đoạn 7)</h2>
+        <p>
+          Ngay khi em hoàn thành <strong>Test Gate 0</strong> (hoặc xác nhận chi tiết bộ kit STM32 trên bàn để chúng ta tinh chỉnh), anh sẽ mở khóa cuốn chiếu từng công đoạn tiếp theo ngay trong file HTML này với đầy đủ sơ đồ thanh ghi, code mẫu Doxygen sạch đẹp và kịch bản Test Gate:
+        </p>
+
+        <div class="upcoming-list">
+          <div class="upcoming-item">
+            <strong>🔒 Công Đoạn 1 · Device Tree Overlay (<code>ssd1306-ipc.dtbo</code>) &amp; Linux Kernel Driver (<code>ssd1306_ipc.ko</code>)</strong>
+            <span>Follow sát bài viết <code>embeddedlinux.blog</code> trên Kernel 6.6: Viết <code>ssd1306-ipc-overlay.dts</code> vá node <code>ssd1306@3c</code> (<code>compatible = "tnt19,ssd1306"</code>) vào <code>&amp;i2c1</code>; viết Out-of-Tree Kernel Module <code>ssd1306_driver.c + ssd1306_lib.c</code> dùng <code>i2c_master_send()</code> (hỗ trợ cả lệnh chữ &amp; Burst Framebuffer 1KB 45 FPS), tạo <code>/dev/ssd1306_ipc</code>, biến <code>3c → UU</code> và đóng gói recipe Yocto <code>inherit module</code>!</span>
+          </div>
+          <div class="upcoming-item">
+            <strong>🔒 Công Đoạn 2 · STM32 Tầng 1 (<code>bsp_drivers/</code>) &amp; Tầng 2 (<code>ecu_hal/</code>)</strong>
+            <span>Tổ chức project STM32 phân 4 lớp chuẩn AUTOSAR-Lite (0% <code>HAL_Delay</code>): Viết <code>drv_adc_dma</code> + <code>pedal_sensor</code> (đọc <code>B10K</code> &amp; bắt đứt dây sinh DTC), <code>drv_tim_ic</code> + <code>radar_sensor</code> (đo <code>HC-SR04</code> qua cầu phân áp 3.3V), <code>button_mgr</code>, <code>safety_led_mgr</code> &amp; bảng nhịp <code>task_scheduler</code>.</span>
+          </div>
+          <div class="upcoming-item">
+            <strong>🔒 Công Đoạn 3 · STM32 Tầng 3–4 (<code>comm_stack/</code>, <code>app_swc/</code>) &amp; Service 1: <code>ipc-can-gateway.service</code></strong>
+            <span>Đóng gói <code>swc_ev_powertrain</code> + <code>com_scheduler</code> (20Hz) trên STM32; đồng thời xây dựng <strong>Daemon số 1 trên Yocto (<code>ipc-can-gateway.service</code>)</strong> độc quyền giữ <code>/dev/ttyAMA0</code>, phát dữ liệu ra Unix Socket <code>/run/ipc/can_bus.sock</code> &amp; kiểm định 10.000 gói 0% lỗi.</span>
+          </div>
+          <div class="upcoming-item">
+            <strong>🔒 Công Đoạn 4 · Service 2 (<code>vcu-core.service</code>) &amp; Service 3 (<code>ipc-oled-hud.service</code> Hiển Thị <code>P-R-N-D</code>!)</strong>
+            <span>Xây dựng não bộ <code>vcu-core.service</code> (State Machine, Interlock, OBD-II Two-Trip DTC, DTE, Atomic NVRAM → <code>/dev/shm/vcu_state_shm</code>) + công cụ <code>ipc-hil-injector</code>; đồng thời viết <strong><code>ipc-oled-hud.service</code></strong> đọc SHM đẩy thẳng xuống <code>/dev/ssd1306_ipc</code> hiển thị số <strong><code>P R N D</code>, tốc độ, %Pin &amp; MIL</strong> sống động trên màn OLED thật!</span>
+          </div>
+          <div class="upcoming-item">
+            <strong>🔒 Công Đoạn 5 · Service 5: <code>ipc-hmi-cluster.service</code> (Qt/QML 60 FPS Đọc <code>SHM PROT_READ</code>)</strong>
+            <span>Xây dựng <strong>Daemon giao diện chính <code>ipc-hmi-cluster.service</code></strong> trên cổng HDMI: Boot Self-Test Sweep 2s chuẩn ISO 2575, 3 theme động (<code>ECO</code> / <code>NORMAL</code> / <code>SPORT</code>), màn Sạc &amp; <code>WarningOverlay</code> (test <code>kill -9</code> UI HDMI tự hồi &lt;0.5s trong khi màn OLED phụ vẫn sáng 100%!).</span>
+          </div>
+          <div class="upcoming-item">
+            <strong>🔒 Công Đoạn 6 · Service 4: <code>ipc-rearcam.service</code> (Camera Lùi CSI <code>OV5647</code> + Vạch Radar)</strong>
+            <span>Xây dựng <strong>Daemon Camera Lùi độc lập <code>ipc-rearcam.service</code></strong> theo dõi cờ <code>gear == R</code> từ SHM để bật luồng hình ảnh CSI <code>OV5647</code> ghép trực tiếp vạch khoảng cách siêu âm <code>HC-SR04</code> 3 vùng màu lên màn hình HDMI (trong khi OLED phụ báo <code>[R] RADAR cm</code>!).</span>
+          </div>
+          <div class="upcoming-item">
+            <strong>🔒 Công Đoạn 7 · Đóng Gói Trọn Bộ Driver <code>.ko</code> + 5 Services Vào <code>meta-rpi3-ipc</code>, Fast-Boot &amp; Watchdog</strong>
+            <span>Hoàn thiện trọn bộ recipes trong <code>meta-rpi3-ipc</code> (<code>kernel-module-ssd1306-ipc</code> + 5 dịch vụ <code>systemd</code>), tối ưu khởi động song song &lt; 2s (OLED sáng từ giây 1.1!), kiểm thử Watchdog và nghiệm thu độ trễ toàn trình <code>&lt; 100ms</code>!</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== SCRIPTS: UI CONTROLS + LIVE SIMULATORS ==================== -->
+  <script>
+    // 1. Theme Toggle with localStorage
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const btn = document.getElementById('themeBtn');
+      if (btn) btn.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+      localStorage.setItem('ipc_guide_theme', theme);
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+    (function initTheme() {
+      const saved = localStorage.getItem('ipc_guide_theme');
+      if (saved) applyTheme(saved);
+    })();
+
+    // 2. Font Zoom
+    let currentSize = parseFloat(localStorage.getItem('ipc_guide_fontsize')) || 15.5;
+    document.body.style.fontSize = currentSize + 'px';
+    function changeFont(delta) {
+      currentSize = Math.min(20, Math.max(13, currentSize + delta * 0.8));
+      document.body.style.fontSize = currentSize + 'px';
+      localStorage.setItem('ipc_guide_fontsize', currentSize);
+    }
+
+    // 3. Copy Code Button
+    function copyCode(btn) {
+      const pre = btn.closest('.code-wrap').querySelector('pre');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        const old = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.textContent = old; }, 1600);
+      });
+    }
+
+    // 4. Checklist Persistence
+    function saveCheck(cb) {
+      localStorage.setItem('ipc_chk_' + cb.id, cb.checked ? '1' : '0');
+      cb.closest('li').classList.toggle('checked', cb.checked);
+    }
+    document.querySelectorAll('.checklist input[type="checkbox"]').forEach(cb => {
+      const saved = localStorage.getItem('ipc_chk_' + cb.id) === '1';
+      cb.checked = saved;
+      cb.closest('li').classList.toggle('checked', saved);
+    });
+
+    // 5. Sidebar Active State
+    document.querySelectorAll('.sidebar .nav-link:not(.locked)').forEach(link => {
+      link.addEventListener('click', () => {
+        document.querySelectorAll('.sidebar .nav-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+      });
+    });
+
+    // ==================== SIMULATOR 1: LIVE EV COCKPIT & E/E FLOW ====================
+    const sim = {
+      state: 'OFF',      // OFF | ACC | READY | CHARGING
+      gear: 'P',         // P | R | N | D
+      mode: 'NORMAL',    // ECO | NORMAL | SPORT
+      throttle: 0,
+      radarCm: 120,
+      speed: 0.0,
+      powerKw: 0.0,
+      soc: 78.4,
+      odo: 1248.5,
+      trip: 12.4,
+      driveCycle: 0,
+      wireFault: false,
+      dtcState: 'NONE',  // NONE | PENDING | CONFIRMED
+      interlockMsg: ''
+    };
+
+    const gears = ['P', 'R', 'N', 'D'];
+    const modes = ['ECO', 'NORMAL', 'SPORT'];
+
+    function toHex2(n) { return (n & 0xFF).toString(16).toUpperCase().padStart(2, '0'); }
+
+    function checkFaultTripLogic() {
+      if (!sim.wireFault) return;
+      if (sim.state === 'ACC' || sim.state === 'READY') {
+        if (sim.dtcState === 'NONE') {
+          sim.dtcState = 'PENDING';
+          sim.dtcPendingCycle = sim.driveCycle;
+        } else if (sim.dtcState === 'PENDING' && sim.driveCycle > sim.dtcPendingCycle) {
+          sim.dtcState = 'CONFIRMED';
+        }
+      }
+    }
+
+    function simPressIgnition() {
+      if (sim.state === 'OFF') {
+        sim.state = 'ACC';
+        sim.driveCycle += 1;
+      } else if (sim.state === 'ACC') {
+        sim.state = 'READY';
+      } else if (sim.state === 'READY') {
+        // Short press while READY -> only turn off if in P and speed < 1
+        if (sim.gear !== 'P' && sim.speed > 1) {
+          sim.interlockMsg = 'Vui lòng giảm tốc và về số P trước khi tắt máy!';
+          setTimeout(() => { sim.interlockMsg = ''; renderCockpit(); }, 2200);
+        } else {
+          sim.state = 'OFF';
+          sim.gear = 'P';
+          sim.speed = 0;
+        }
+      }
+      checkFaultTripLogic();
+      renderCockpit();
+    }
+
+    function simPowerOff() {
+      sim.state = 'OFF';
+      sim.gear = 'P';
+      sim.speed = 0;
+      sim.powerKw = 0;
+      renderCockpit();
+    }
+
+    function simShiftGear() {
+      if (sim.state !== 'READY') {
+        sim.interlockMsg = 'Phải ở trạng thái READY_TO_DRIVE (bấm BTN1) mới sang số được!';
+        setTimeout(() => { sim.interlockMsg = ''; renderCockpit(); }, 2200);
+        renderCockpit();
+        return;
+      }
+      const nextIdx = (gears.indexOf(sim.gear) + 1) % gears.length;
+      const candidate = gears[nextIdx];
+      if (sim.speed > 5.0 && (candidate === 'R' || candidate === 'P')) {
+        sim.interlockMsg = 'KHÓA AN TOÀN VCU: Không thể vào số ' + candidate + ' khi tốc độ > 5 km/h!';
+        setTimeout(() => { sim.interlockMsg = ''; renderCockpit(); }, 2500);
+        renderCockpit();
+        return;
+      }
+      sim.gear = candidate;
+      renderCockpit();
+    }
+
+    function simCycleMode() {
+      if (sim.state === 'OFF') return;
+      sim.mode = modes[(modes.indexOf(sim.mode) + 1) % modes.length];
+      renderCockpit();
+    }
+
+    function simToggleCharge() {
+      if (sim.state === 'CHARGING') {
+        sim.state = 'READY';
+        document.getElementById('btnCharge').classList.remove('active');
+      } else {
+        if (sim.speed > 1.0) {
+          sim.interlockMsg = 'Không thể cắm sạc khi xe đang lăn bánh!';
+          setTimeout(() => { sim.interlockMsg = ''; renderCockpit(); }, 2200);
+          renderCockpit();
+          return;
+        }
+        sim.gear = 'P';
+        sim.speed = 0;
+        sim.state = 'CHARGING';
+        document.getElementById('btnCharge').classList.add('active');
+      }
+      renderCockpit();
+    }
+
+    function simToggleWireFault() {
+      sim.wireFault = !sim.wireFault;
+      document.getElementById('btnFault').classList.toggle('active', sim.wireFault);
+      checkFaultTripLogic();
+      renderCockpit();
+    }
+
+    function simClearDTC() {
+      sim.wireFault = false;
+      sim.dtcState = 'NONE';
+      document.getElementById('btnFault').classList.remove('active');
+      renderCockpit();
+    }
+
+    function simUpdateInputs() {
+      sim.throttle = parseInt(document.getElementById('sldThrottle').value, 10);
+      sim.radarCm = parseInt(document.getElementById('sldRadar').value, 10);
+      renderCockpit();
+    }
+
+    // 100ms Physics Tick for Realistic EV Acceleration / Regen Braking
+    setInterval(() => {
+      if (sim.state === 'READY') {
+        const effThrottle = sim.wireFault ? 0 : sim.throttle;
+        let maxSpd = sim.mode === 'ECO' ? 95 : (sim.mode === 'SPORT' ? 160 : 125);
+        if (sim.dtcState === 'CONFIRMED') maxSpd = Math.min(maxSpd, 50); // Limp-home cap!
+
+        if (sim.gear === 'D') {
+          const target = (effThrottle / 100.0) * maxSpd;
+          const accelGain = sim.mode === 'SPORT' ? 0.18 : (sim.mode === 'ECO' ? 0.08 : 0.12);
+          if (target > sim.speed) {
+            sim.speed += (target - sim.speed) * accelGain;
+            sim.powerKw = ((effThrottle / 100.0) * (sim.mode === 'SPORT' ? 135 : 85));
+          } else {
+            // Regenerative braking when releasing B10K
+            const drop = Math.min(sim.speed, 1.8);
+            sim.speed -= drop;
+            sim.powerKw = sim.speed > 2 ? -18.5 : 0;
+            if (sim.speed > 2) sim.soc = Math.min(100, sim.soc + 0.004);
+          }
+        } else if (sim.gear === 'R') {
+          const targetR = (effThrottle / 100.0) * 24.0; // Reverse cap 24 km/h
+          sim.speed += (targetR - sim.speed) * 0.15;
+          sim.powerKw = (effThrottle / 100.0) * 22.0;
+        } else {
+          sim.speed = Math.max(0, sim.speed - 2.2);
+          sim.powerKw = 0;
+        }
+
+        if (sim.speed < 0.3) sim.speed = 0;
+        if (sim.powerKw > 0) sim.soc = Math.max(5, sim.soc - sim.powerKw * 0.00012);
+        const distKm = (sim.speed / 3600.0) * 0.1;
+        sim.odo += distKm;
+        sim.trip += distKm;
+      } else if (sim.state === 'CHARGING') {
+        sim.speed = 0;
+        sim.powerKw = -7.2;
+        sim.soc = Math.min(100, sim.soc + 0.03);
+      } else {
+        sim.speed = 0;
+        sim.powerKw = 0;
+      }
+      renderCockpit();
+    }, 120);
+
+    function buildSpeedFrameHex(speedKph) {
+      const raw = Math.round(speedKph * 100);
+      const idL = 0x01, idH = 0x01, dlc = 0x02;
+      const p0 = raw & 0xFF, p1 = (raw >> 8) & 0xFF;
+      const cs = (idL + idH + dlc + p0 + p1) & 0xFF;
+      return `AA 55 ${toHex2(idL)} ${toHex2(idH)} ${toHex2(dlc)} ${toHex2(p0)} ${toHex2(p1)} ${toHex2(cs)}`;
+    }
+
+    function renderCockpit() {
+      const adcVal = sim.wireFault ? 12 : Math.round(186 + (sim.throttle / 100.0) * 3720);
+      const volts = ((adcVal / 4095.0) * 3.3).toFixed(2);
+      document.getElementById('lblThrottle').textContent = sim.wireFault
+        ? `ĐỨT DÂY! (${volts}V · ADC ${adcVal})`
+        : `${sim.throttle}% (${volts}V · ADC ${adcVal})`;
+
+      const zoneTxt = sim.radarCm < 25 ? 'CRITICAL!' : (sim.radarCm < 60 ? 'CAUTION' : 'SAFE');
+      document.getElementById('lblRadar').textContent = `${sim.radarCm} cm (${zoneTxt})`;
+      document.getElementById('simTripBadge').textContent = `Chu trình lái #${sim.driveCycle}`;
+
+      // DTC Explanation text
+      const dtcEl = document.getElementById('dtcExplain');
+      if (sim.dtcState === 'NONE') {
+        dtcEl.innerHTML = 'Trạng thái DTC: <code>Không có lỗi</code>. Đèn MIL: <strong>TẮT</strong>.';
+      } else if (sim.dtcState === 'PENDING') {
+        dtcEl.innerHTML = `⚠ Chu trình #${sim.dtcPendingCycle}: Đã bắt mã <code>P0463</code> lưu vào Flash ở trạng thái <strong>PENDING (Chờ xác nhận)</strong> → Đèn MIL <strong>CHƯA SÁNG</strong>! Hãy bấm <em>Giữ BTN1: Tắt máy</em> rồi <em>BTN1: Bật lại</em> sang chu trình kế tiếp!`;
+      } else {
+        dtcEl.innerHTML = `🚨 Chu trình #${sim.driveCycle} (Second Trip): Lỗi <code>P0463</code> lặp lại ở chu trình thứ 2 → Nâng lên <strong>CONFIRMED</strong>, <strong>BẬT ĐÈN MIL VÀNG</strong> &amp; giới hạn Limp-Home 50 km/h!`;
+      }
+
+      // Physical LEDs
+      const criticalRadar = (sim.state === 'READY') && (
+        (sim.gear === 'D' && sim.speed > 15 && sim.radarCm < 25) ||
+        (sim.gear === 'R' && sim.radarCm < 25)
+      );
+      document.getElementById('ledHazard').classList.toggle('red-on', criticalRadar || sim.dtcState === 'CONFIRMED');
+
+      // Virtual HDMI Screen classes
+      const scr = document.getElementById('hdmiScreen');
+      scr.className = 'hdmi-cluster';
+      if (sim.state === 'OFF') scr.classList.add('state-off');
+      else if (sim.mode === 'ECO') scr.classList.add('mode-eco');
+      else if (sim.mode === 'SPORT') scr.classList.add('mode-sport');
+
+      // Tell-tales
+      document.getElementById('ttReady').classList.toggle('on', sim.state === 'READY');
+      document.getElementById('ttMil').classList.toggle('on', sim.dtcState === 'CONFIRMED');
+      document.getElementById('ttBrake').classList.toggle('on', criticalRadar || sim.gear === 'P' && sim.state !== 'OFF');
+      document.getElementById('ttCam').classList.toggle('on', sim.state === 'READY' && sim.gear === 'R');
+      document.getElementById('clusterStateBadge').textContent = `VCU: ${sim.state}`;
+
+      // Critical Forward Collision Warning Overlay
+      const fcwActive = (sim.state === 'READY' && sim.gear === 'D' && sim.speed > 15 && sim.radarCm < 25);
+      const critBox = document.getElementById('critOverlay');
+      if (fcwActive) {
+        critBox.classList.add('show');
+        document.getElementById('critTitle').textContent = '🚨 CẢNH BÁO VA CHẠM PHÍA TRƯỚC!';
+        document.getElementById('critDesc').textContent = `Khoảng cách HC-SR04 chỉ còn ${sim.radarCm} cm ở tốc độ ${Math.round(sim.speed)} km/h! Đạp phanh ngay!`;
+      } else if (sim.interlockMsg) {
+        critBox.classList.add('show');
+        document.getElementById('critTitle').textContent = '⚠️ KHÓA AN TOÀN VCU (INTERLOCK)';
+        document.getElementById('critDesc').textContent = sim.interlockMsg;
+      } else {
+        critBox.classList.remove('show');
+      }
+
+      // Main Body Rendering
+      const body = document.getElementById('clusterBody');
+      if (sim.state === 'OFF') {
+        body.innerHTML = `
+          <div style="text-align:center;color:#475569;">
+            <div style="font-size:15.5px;font-weight:700;">MÀN HÌNH HDMI TẮT (VCU = OFF · ĐÃ LƯU ODOMETER AN TOÀN)</div>
+            <div style="font-size:12px;margin-top:5px;">Nhấn <strong>⚡ BTN1: Start/Stop</strong> để khởi động</div>
+          </div>`;
+      } else if (sim.state === 'ACC') {
+        body.innerHTML = `
+          <div style="text-align:center;">
+            <div style="font-size:13px;color:#38bdf8;font-weight:800;letter-spacing:1.2px;">CHẾ ĐỘ PHỤ KIỆN — ACCESSORY (ACC)</div>
+            <div style="font-size:24px;font-weight:800;margin:8px 0;color:#f8fafc;">EV DIGITAL COCKPIT · SELF-TEST OK</div>
+            <div style="font-size:12.5px;color:#94a3b8;">Hệ thống truyền động chưa cấp điện · Nhấn <strong>BTN1</strong> lần nữa để vào <strong>READY_TO_DRIVE</strong></div>
+          </div>`;
+      } else if (sim.state === 'CHARGING') {
+        const remMin = Math.round(((100 - sim.soc) / 100) * 150);
+        body.innerHTML = `
+          <div style="text-align:center;width:100%;max-width:420px;">
+            <div style="font-size:13px;color:#34d399;font-weight:800;letter-spacing:1px;">⚡ ĐANG SẠC PIN (TRUYỀN ĐỘNG ĐÃ KHÓA AN TOÀN)</div>
+            <div style="font-size:44px;font-weight:800;font-family:var(--font-mono);color:#ecfdf5;margin:4px 0;">${sim.soc.toFixed(1)}%</div>
+            <div class="bar-track" style="height:14px;"><div class="bar-fill" style="width:${sim.soc}%;background:linear-gradient(90deg,#10b981,#38bdf8);"></div></div>
+            <div style="font-size:12.2px;color:#cbd5e1;margin-top:8px;font-family:var(--font-mono);">Công suất nạp: <strong>7.2 kW AC</strong> · Ước tính đầy sau: <strong>${Math.floor(remMin/60)}h ${remMin%60}m</strong></div>
+          </div>`;
+      } else if (sim.gear === 'R') {
+        // REVERSE CAMERA + HC-SR04 PARKING RADAR VIEW!
+        const rColor = sim.radarCm < 25 ? '#ef4444' : (sim.radarCm < 60 ? '#f59e0b' : '#22c55e');
+        const rLabel = sim.radarCm < 25 ? 'DỪNG NGAY! (< 25cm)' : (sim.radarCm < 60 ? 'LÙI CHẬM QUAN SÁT' : 'VÙNG LÙI AN TOÀN');
+        body.innerHTML = `
+          <div style="width:100%;display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center;">
+            <div style="text-align:center;">
+              <div style="font-family:var(--font-mono);font-size:38px;font-weight:800;color:#f8fafc;">${Math.round(sim.speed)}</div>
+              <div style="font-size:11px;color:#94a3b8;font-weight:700;">km/h (SỐ LÙI R)</div>
+              <div style="margin-top:8px;font-size:12px;font-family:var(--font-mono);color:#34d399;">Pin: ${Math.round(sim.soc)}%</div>
+            </div>
+            <div class="cam-view-box" style="border-color:${rColor};">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--font-mono);color:#bae6fd;margin-bottom:6px;">
+                <span>📷 LIVE RPi CAMERA (OV5647 · CSI-2)</span>
+                <span style="color:${rColor};font-weight:800;">RADAR: ${sim.radarCm} cm</span>
+              </div>
+              <svg viewBox="0 0 320 105" width="100%" height="105">
+                <rect x="0" y="0" width="320" height="105" rx="6" fill="#0f172a"/>
+                <!-- Perspective Parking Guidelines -->
+                <line x1="95" y1="18" x2="35" y2="98" stroke="#22c55e" stroke-width="2.5"/>
+                <line x1="225" y1="18" x2="285" y2="98" stroke="#22c55e" stroke-width="2.5"/>
+                <line x1="80" y1="38" x2="240" y2="38" stroke="#22c55e" stroke-width="1.8" stroke-dasharray="6,4"/>
+                <line x1="62" y1="62" x2="258" y2="62" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6,4"/>
+                <line x1="44" y1="86" x2="276" y2="86" stroke="#ef4444" stroke-width="2.5"/>
+                <rect x="82" y="8" width="156" height="22" rx="4" fill="${rColor}"/>
+                <text x="160" y="23" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${rLabel}</text>
+              </svg>
+            </div>
+          </div>`;
+      } else {
+        // NORMAL / ECO / SPORT DRIVING CLUSTER
+        const gearHtml = gears.map(g => `<span class="gear-item ${g === sim.gear ? 'selected' : ''}">${g}</span>`).join('');
+        const pwrPct = Math.min(100, Math.abs(sim.powerKw) / 1.35);
+        const pwrColor = sim.powerKw < 0 ? '#38bdf8' : (sim.mode === 'SPORT' ? '#ef4444' : '#22c55e');
+        const pwrText = sim.powerKw < 0 ? `REGEN ${sim.powerKw.toFixed(1)} kW` : `PWR ${sim.powerKw.toFixed(1)} kW`;
+        body.innerHTML = `
+          <div class="cluster-main" style="width:100%;">
+            <div class="bar-meter">
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);">
+                <span>PIN SoC</span><strong>${Math.round(sim.soc)}%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${sim.soc}%;"></div></div>
+              <div style="font-size:10.5px;color:#94a3b8;">Temp: 31°C · OK</div>
+            </div>
+
+            <div class="cluster-center">
+              <div class="speed-big">${Math.round(sim.speed)}</div>
+              <div class="speed-unit">${sim.mode === 'SPORT' ? 'SPORT PERFORMANCE · KM/H' : 'KM/H'}</div>
+              <div class="gear-strip">${gearHtml}</div>
+            </div>
+
+            <div class="bar-meter">
+              <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:${pwrColor};">${pwrText}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pwrPct}%;background:${pwrColor};"></div></div>
+              <div style="font-size:10.5px;color:#94a3b8;">Radar: ${sim.radarCm} cm</div>
+            </div>
+          </div>`;
+      }
+
+      // Bottom Metrics & Live Pipeline Strip
+      const consFactor = sim.mode === 'ECO' ? 13.5 : (sim.mode === 'SPORT' ? 19.5 : 15.8);
+      const dte = Math.round(((sim.soc / 100.0) * 60.0 / consFactor) * 100);
+      document.getElementById('lblOdo').textContent = `ODO: ${sim.odo.toFixed(1)} km | TRIP: ${sim.trip.toFixed(1)} km`;
+      document.getElementById('lblMode').textContent = `MODE: ${sim.mode}${sim.dtcState === 'CONFIRMED' ? ' (LIMP)' : ''}`;
+      document.getElementById('lblDte').textContent = `DTE: ${dte} km`;
+
+      const hexFrame = sim.wireFault
+        ? 'AA 55 00 0F 06 50 30 34 36 33 01 46'
+        : buildSpeedFrameHex(sim.speed);
+
+      document.getElementById('fl1').textContent = `B10K:${sim.throttle}% | HC:${sim.radarCm}cm`;
+      document.getElementById('fl2').textContent = `ADC:${adcVal} | Gear:${sim.gear}`;
+      document.getElementById('fl3').textContent = hexFrame;
+      document.getElementById('fl4').textContent = `${sim.state} | DTC:${sim.dtcState}`;
+      document.getElementById('fl5').textContent = sim.state === 'READY' && sim.gear === 'R'
+        ? 'QML + OV5647 + OLED[R]'
+        : `HDMI 60FPS + OLED[${sim.gear}]`;
+
+      drawVirtualOled();
+    }
+
+    // Render Live 128x64 SSD1306 Dual-Zone (Yellow Top 16px + Cyan Bottom 48px) Canvas
+    function drawVirtualOled() {
+      const cvs = document.getElementById('oledCanvas');
+      if (!cvs) return;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = '#02060d';
+      ctx.fillRect(0, 0, 256, 128);
+
+      // Subtle OLED scanline grid
+      ctx.strokeStyle = 'rgba(14, 165, 233, 0.06)';
+      ctx.lineWidth = 1;
+      for (let y = 0; y < 128; y += 16) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+      }
+
+      if (sim.state === 'OFF') {
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 13px "JetBrains Mono", monospace';
+        ctx.fillText('SSD1306 @ 0x3C STANDBY', 16, 22);
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '12px "JetBrains Mono", monospace';
+        ctx.fillText('VCU: OFF (ODO SAVED)', 28, 72);
+        ctx.fillText('Press BTN1 to Boot', 40, 96);
+        return;
+      }
+
+      // Top Yellow Band (Pages 0-1: y = 0..31 on 2x canvas)
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 13px "JetBrains Mono", monospace';
+      const topLeft = sim.dtcState === 'CONFIRMED' ? '!MIL P0463!' : `VCU:${sim.state}`;
+      ctx.fillText(topLeft, 8, 21);
+      ctx.fillText(`BAT:${Math.round(sim.soc)}%`, 176, 21);
+      ctx.fillRect(0, 30, 256, 2);
+
+      // Main Cyan Band (Pages 2-7: y = 32..127 on 2x canvas)
+      if (sim.state === 'CHARGING') {
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 20px "JetBrains Mono", monospace';
+        ctx.fillText('CHARGING 7.2kW', 22, 70);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(20, 86, 216, 22);
+        ctx.fillRect(24, 90, Math.round(2.08 * sim.soc), 14);
+        return;
+      }
+
+      // Draw P - R - N - D boxes on Left/Center + Speed & Radar on Right
+      const gList = ['P', 'R', 'N', 'D'];
+      gList.forEach((g, idx) => {
+        const bx = 8 + idx * 33;
+        const by = 42;
+        if (sim.gear === g) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(bx, by, 28, 42);
+          ctx.fillStyle = '#02060d';
+          ctx.font = 'bold 28px "JetBrains Mono", monospace';
+          ctx.fillText(g, bx + 5, by + 31);
+        } else {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(bx, by, 28, 42);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
+          ctx.font = 'bold 20px "JetBrains Mono", monospace';
+          ctx.fillText(g, bx + 7, by + 28);
+        }
+      });
+
+      // Right side giant speed
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 30px "JetBrains Mono", monospace';
+      const spdStr = String(Math.round(sim.speed)).padStart(3, ' ');
+      ctx.fillText(spdStr, 150, 72);
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.fillText('km/h', 214, 72);
+
+      // Bottom Page 6-7 Status Line (Radar / Mode)
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
+      const warnTxt = (sim.radarCm < 25 && (sim.gear === 'R' || sim.speed > 15))
+        ? `!! STOP ${sim.radarCm}cm !!`
+        : `RADAR:${sim.radarCm}cm`;
+      ctx.fillText(`${warnTxt} | ${sim.mode.slice(0,4)}`, 8, 114);
+    }
+
+    // ==================== SIMULATOR 2: BINARY FRAME & CHECKSUM INSPECTOR ====================
+    function updateFrameInspector() {
+      const sel = document.getElementById('selMsgId').value;
+      const sld = document.getElementById('sldFrameVal');
+      const lblP = document.getElementById('lblFrameParam');
+      const valP = document.getElementById('valFrameParam');
+
+      let idL = 0x01, idH = 0x01, payload = [];
+      const v = parseInt(sld.value, 10);
+
+      if (sel === '0101') {
+        sld.max = 16000;
+        idL = 0x01; idH = 0x01;
+        lblP.textContent = 'Giá trị Tốc độ xe (0.01 km/h):';
+        valP.textContent = `${(v / 100).toFixed(2)} km/h (uint16 = ${v})`;
+        payload = [v & 0xFF, (v >> 8) & 0xFF];
+      } else if (sel === '0102') {
+        sld.max = 100;
+        const thr = Math.min(100, v);
+        const kw10 = Math.round((thr - 20) * 12); // -24.0 .. +96.0 kW
+        const u16 = kw10 < 0 ? (65536 + kw10) : kw10;
+        idL = 0x02; idH = 0x01;
+        lblP.textContent = 'Độ nhấn bàn đạp ga B10K (%):';
+        valP.textContent = `Ga ${thr}% · Công suất ${(kw10/10).toFixed(1)} kW`;
+        payload = [thr, u16 & 0xFF, (u16 >> 8) & 0xFF];
+      } else if (sel === '0201') {
+        sld.max = 100;
+        const soc = Math.min(100, v);
+        idL = 0x01; idH = 0x02;
+        lblP.textContent = 'Mức Pin State-of-Charge (%):';
+        valP.textContent = `SoC = ${soc}% · Nhiệt Pin = 32°C · Plug = 0`;
+        payload = [soc, 32, 0];
+      } else if (sel === '0202') {
+        sld.max = 350;
+        const cm = Math.max(5, Math.min(350, v));
+        const zone = cm < 25 ? 2 : (cm < 60 ? 1 : 0);
+        idL = 0x02; idH = 0x02;
+        lblP.textContent = 'Khoảng cách Siêu âm HC-SR04 (cm):';
+        valP.textContent = `${cm} cm (Zone = ${zone === 2 ? '2-CRITICAL' : (zone === 1 ? '1-WARN' : '0-SAFE')})`;
+        payload = [cm & 0xFF, (cm >> 8) & 0xFF, zone];
+      } else if (sel === '0401') {
+        sld.max = 3;
+        const g = Math.min(3, v);
+        const gNames = ['0x00 (P - Park)', '0x01 (R - Reverse)', '0x02 (N - Neutral)', '0x03 (D - Drive)'];
+        idL = 0x01; idH = 0x04;
+        lblP.textContent = 'Vị trí Cần số (0..3):';
+        valP.textContent = gNames[g];
+        payload = [g];
+      } else if (sel === '0402') {
+        sld.max = 2;
+        const m = Math.min(2, v);
+        const mNames = ['0x00 (ECO)', '0x01 (NORMAL)', '0x02 (SPORT)'];
+        idL = 0x02; idH = 0x04;
+        lblP.textContent = 'Chế độ lái (0..2):';
+        valP.textContent = mNames[m];
+        payload = [m];
+      } else if (sel === '0F00') {
+        sld.max = 1;
+        const act = v > 0 ? 1 : 0;
+        idL = 0x00; idH = 0x0F;
+        lblP.textContent = 'Trạng thái lỗi P0463 (0=Clear, 1=Active):';
+        valP.textContent = `ASCII "P0463" (5 bytes) + Active=${act}`;
+        payload = [0x50, 0x30, 0x34, 0x36, 0x33, act];
+      } else {
+        sld.max = 4;
+        const st = Math.min(4, v);
+        idL = 0x01; idH = 0x05;
+        lblP.textContent = 'Trạng thái VCU gửi xuống STM32 (0..4):';
+        valP.textContent = `VCU_State = ${st} · HazardLED = ${st === 4 ? 1 : 0}`;
+        payload = [st, st === 4 ? 1 : 0];
+      }
+
+      const dlc = payload.length;
+      const sumTerms = [idL, idH, dlc, ...payload];
+      const rawSum = sumTerms.reduce((a, b) => a + b, 0);
+      const cs = rawSum & 0xFF;
+
+      const items = [
+        { cls: 'sync', off: 'Byte 0', hex: 'AA', lbl: 'Start 1' },
+        { cls: 'sync', off: 'Byte 1', hex: '55', lbl: 'Start 2' },
+        { cls: 'id',   off: 'Byte 2', hex: toHex2(idL), lbl: 'ID_Low (LE)' },
+        { cls: 'id',   off: 'Byte 3', hex: toHex2(idH), lbl: 'ID_High (LE)' },
+        { cls: '',     off: 'Byte 4', hex: toHex2(dlc), lbl: `DLC (${dlc}B)` }
+      ];
+      payload.forEach((b, idx) => {
+        items.push({ cls: '', off: `Byte ${5 + idx}`, hex: toHex2(b), lbl: `Data[${idx}]` });
+      });
+      items.push({ cls: 'cs', off: `Byte ${5 + dlc}`, hex: toHex2(cs), lbl: 'Checksum' });
+
+      document.getElementById('byteBoxes').innerHTML = items.map(it => `
+        <div class="byte-box ${it.cls}">
+          <div class="b-off">${it.off}</div>
+          <div class="b-hex">0x${it.hex}</div>
+          <div class="b-lbl">${it.lbl}</div>
+        </div>`).join('');
+
+      const hexAddStr = sumTerms.map(x => '0x' + toHex2(x)).join(' + ');
+      document.getElementById('checksumMath').innerHTML =
+        `<strong>Công thức Checksum (Từ Message ID đến hết Payload):</strong><br/>` +
+        `Sum = (${hexAddStr}) = <strong>${rawSum}</strong> (<code>0x${rawSum.toString(16).toUpperCase()}</code>) ` +
+        `→ <code>${rawSum} % 256</code> = <strong>0x${toHex2(cs)}</strong> (${cs}) · Tổng kích thước khung = <strong>${6 + dlc} bytes</strong>.`;
+    }
+
+    // ==================== SIMULATOR 3: MULTI-SERVICE FAULT ISOLATION LAB ====================
+    const svcLab = {
+      frames: 1420,
+      seq: 2840,
+      odo: 1248.52,
+      pidGw: 312,
+      pidVcu: 328,
+      pidCam: 345,
+      pidHmi: 369,
+      vcuAlive: true,
+      camAlive: true,
+      hmiAlive: true
+    };
+
+    setInterval(() => {
+      svcLab.frames += 4;
+      document.getElementById('statGw').innerHTML = `/dev/ttyAMA0: 20Hz OK<br/>RX Frames: ${svcLab.frames} (0 Err)`;
+      if (svcLab.vcuAlive) {
+        svcLab.seq += 10;
+        svcLab.odo += 0.01;
+        document.getElementById('statVcu').innerHTML = `SHM SeqLock: #${svcLab.seq} (RW)<br/>Odometer: ${svcLab.odo.toFixed(2)} km`;
+      }
+      if (svcLab.camAlive) {
+        const camMode = (sim.state === 'READY' && sim.gear === 'R') ? 'STREAMING 30FPS' : 'Idle (0% CPU)';
+        document.getElementById('pidCam').textContent = `PID ${svcLab.pidCam} · ${sim.gear === 'R' ? 'ACTIVE' : 'STANDBY'}`;
+        document.getElementById('statCam').innerHTML = `SHM (PROT_READ)<br/>OV5647: ${camMode}`;
+      }
+    }, 250);
+
+    function svcInject(type) {
+      const log = document.getElementById('svcEventLog');
+      if (type === 'kill_hmi') {
+        svcLab.hmiAlive = false;
+        document.getElementById('boxSvcHmi').style.borderColor = '#ef4444';
+        document.getElementById('pidHmi').innerHTML = '<span style="color:#f87171;">CRASHED (SIGKILL)</span>';
+        document.getElementById('statHmi').innerHTML = 'systemd: Restarting UI...<br/>(VCU &amp; UART vẫn sống 100%!)';
+        log.innerHTML = `💥 <strong>[TEST CÔ LẬP LỖI UI]</strong> Tiến trình <code>ipc-hmi-cluster</code> (PID ${svcLab.pidHmi}) vừa bị <code>kill -9</code>! Nhìn sang ô số 1, 2 và <strong>3 (<code>ipc-oled-hud</code>)</strong>: Màn hình phụ OLED <code>/dev/ssd1306_ipc</code> <strong>vẫn hiển thị sáng rõ cấp số <code>[${sim.gear}]</code> &amp; tốc độ không chớp mắt 1 mili-giây nào</strong>, đúng chuẩn an toàn dự phòng ASIL-B!`;
+        setTimeout(() => {
+          svcLab.pidHmi += 41;
+          svcLab.hmiAlive = true;
+          document.getElementById('boxSvcHmi').style.borderColor = '#6366f1';
+          document.getElementById('pidHmi').textContent = `PID ${svcLab.pidHmi} · 60 FPS`;
+          document.getElementById('statHmi').innerHTML = 'SHM (PROT_READ) Remapped!<br/>EGLFS HDMI: Restored <0.5s';
+          log.innerHTML = `✅ <strong>[SYSTEMD AUTO-RECOVERY 450ms]</strong> <code>ipc-hmi-cluster.service</code> đã hồi sinh với PID mới <code>${svcLab.pidHmi}</code>, lập tức <code>mmap(PROT_READ)</code> đọc lại <code>/dev/shm/vcu_state_shm</code> (Odometer = ${svcLab.odo.toFixed(2)} km) lên màn hình HDMI!`;
+        }, 1200);
+      } else if (type === 'kill_cam') {
+        svcLab.camAlive = false;
+        document.getElementById('boxSvcCam').style.borderColor = '#ef4444';
+        document.getElementById('pidCam').innerHTML = '<span style="color:#f87171;">V4L2 TIMEOUT</span>';
+        document.getElementById('statCam').innerHTML = 'CSI Ribbon Error!<br/>Restarting ipc-rearcam...';
+        log.innerHTML = `📷 <strong>[TEST LỖI CAMERA LÙI]</strong> <code>ipc-rearcam.service</code> gặp sự cố cáp CSI! Nhờ tách riêng tiến trình, <strong>đồng hồ tốc độ <code>ipc-hmi-cluster</code> và <code>vcu-core</code> hoàn toàn không bị đơ khung hình nào</strong> (chỉ hiển thị thông báo "Camera Unavailable" trên khung lùi)!`;
+        setTimeout(() => {
+          svcLab.pidCam += 27;
+          svcLab.camAlive = true;
+          document.getElementById('boxSvcCam').style.borderColor = '#0d9488';
+        }, 1400);
+      } else if (type === 'mmu_write') {
+        document.getElementById('boxSvcHmi').style.borderColor = '#f59e0b';
+        log.innerHTML = `🛡️ <strong>[ISO 26262 MMU FREEDOM FROM INTERFERENCE]</strong> Một con trỏ lỗi trong QML UI cố tình ghi đè <code>shm_ptr-&gt;speed = 999</code>! Vì <code>ipc-hmi-cluster</code> chỉ mở SHM với cờ <strong><code>mmap(..., PROT_READ, ...)</code></strong>, phần cứng MMU ARM64 chặn đứng cú ghi này ngay lập tức — dữ liệu trong <code>vcu-core</code> an toàn tuyệt đối 100%!`;
+        setTimeout(() => { document.getElementById('boxSvcHmi').style.borderColor = '#6366f1'; }, 1600);
+      } else if (type === 'kill_vcu') {
+        svcLab.vcuAlive = false;
+        document.getElementById('boxSvcVcu').style.borderColor = '#ef4444';
+        document.getElementById('pidVcu').innerHTML = '<span style="color:#f87171;">WATCHDOG TRIP!</span>';
+        document.getElementById('statVcu').innerHTML = 'Missed sd_notify(WATCHDOG=1)<br/>Flushing NVRAM &amp; Respawning...';
+        log.innerHTML = `⚡ <strong>[TEST WATCHDOG VCU 1s]</strong> <code>vcu-core.service</code> bị treo vòng lặp không gửi <code>sd_notify("WATCHDOG=1")</code>! Sau đúng <code>WatchdogSec=1s</code>, <code>systemd</code> tự động khởi động lại <code>vcu-core</code> và nạp lại Odometer từ file Dual-Slot <code>/var/lib/ipc/nvram.dat</code>!`;
+        setTimeout(() => {
+          svcLab.pidVcu += 19;
+          svcLab.vcuAlive = true;
+          document.getElementById('boxSvcVcu').style.borderColor = '#10b981';
+          document.getElementById('pidVcu').textContent = `PID ${svcLab.pidVcu} · RUNNING`;
+        }, 1200);
+      }
+    }
+
+    // ==================== SIMULATOR 4: SSD1306 KERNEL I2C & 8-PAGE GDDRAM LAB ====================
+    function oledLabRun(mode, btnEl) {
+      if (btnEl) {
+        btnEl.parentElement.querySelectorAll('.sim-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      const codeEl = document.getElementById('oledLabCode');
+      const wireEl = document.getElementById('oledLabWire');
+      const pagesEl = document.getElementById('gddramPages');
+      if (!codeEl || !wireEl || !pagesEl) return;
+
+      let activePages = [];
+      let pageDesc = [
+        'Page 0 (Y: 0..7)   — Vùng Vàng: VCU State / MIL / %Pin',
+        'Page 1 (Y: 8..15)  — Vùng Vàng: Vạch phân cách trạng thái',
+        'Page 2 (Y: 16..23) — Vùng Xanh: Đỉnh khung chữ [P][R][N][D]',
+        'Page 3 (Y: 24..31) — Vùng Xanh: Thân trên số [P][R][N][D] + km/h',
+        'Page 4 (Y: 32..39) — Vùng Xanh: Thân dưới số [P][R][N][D] + km/h',
+        'Page 5 (Y: 40..47) — Vùng Xanh: Chân khung chữ [P][R][N][D]',
+        'Page 6 (Y: 48..55) — Vùng Xanh: Khoảng đệm thoáng',
+        'Page 7 (Y: 56..63) — Vùng Xanh: RADAR HC-SR04 (cm) & Drive Mode'
+      ];
+
+      if (mode === 'init') {
+        codeEl.innerHTML = `// Trong ssd1306_probe() ngay khi Kernel khớp compatible = "tnt19,ssd1306":<br/>` +
+          `uint8_t init_cmds[] = { <strong>0x00</strong>, 0xAE, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0x7F, 0xA4, 0xA6, 0xD5, 0x80, 0x8D, 0x14, 0xAF };<br/>` +
+          `i2c_master_send(module-&gt;client, init_cmds, sizeof(init_cmds));`;
+        wireEl.innerHTML = `[START] [<strong>0x78</strong> (0x3C&lt;&lt;1|W)] [ACK] [<strong>0x00 (CONTROL: COMMAND STREAM)</strong>] [ACK] [0xAE Off] [0xA8 Mux 64] ... [0x8D 0x14 Bật Charge Pump 7.5V] [0xAF Display ON] [STOP]`;
+        activePages = [0, 1];
+      } else if (mode === 'contrast') {
+        codeEl.innerHTML = `// ssd1306_set_brightness(module, 0xFF):<br/>` +
+          `uint8_t cmd[3] = { <strong>0x00</strong>, 0x81, 0xFF }; // 0x00 báo chip SSD1306 rằng 0x81 &amp; 0xFF là LỆNH thanh ghi, không vẽ ra pixel!<br/>` +
+          `i2c_master_send(module-&gt;client, cmd, 3);`;
+        wireEl.innerHTML = `[START] [<strong>0x78</strong>] [ACK] [<strong>0x00 (CMD)</strong>] [ACK] [<strong>0x81</strong> (Set Contrast Reg)] [ACK] [<strong>0xFF</strong> (Max Brightness 255)] [ACK] [STOP]`;
+        activePages = [];
+      } else if (mode === 'cursor') {
+        codeEl.innerHTML = `// ssd1306_set_cursor(module, page=2, col=16):<br/>` +
+          `uint8_t pos_cmd[] = { <strong>0x00</strong>, 0x21, 16, 127, 0x22, 2, 7 }; // Khóa cửa sổ cột 16..127 và Page 2..7<br/>` +
+          `i2c_master_send(module-&gt;client, pos_cmd, sizeof(pos_cmd));`;
+        wireEl.innerHTML = `[START] [<strong>0x78</strong>] [ACK] [<strong>0x00 (CMD)</strong>] [ACK] [0x21 ColAddr] [0x10] [0x7F] [0x22 PageAddr] [<strong>0x02</strong>] [0x07] [STOP]`;
+        activePages = [2];
+      } else if (mode === 'gear_r') {
+        codeEl.innerHTML = `// ipc-oled-hud.service ghi xuống /dev/ssd1306_ipc khi sang số Lùi R:<br/>` +
+          `uint8_t tx_buf[129]; tx_buf[0] = <strong>0x40</strong>; // 0x40 báo toàn bộ 128 byte phía sau là DỮ LIỆU PIXEL nạp thẳng vào GDDRAM!<br/>` +
+          `memcpy(&amp;tx_buf[1], glyph_reverse_R_row, 128);<br/>` +
+          `i2c_master_send(module-&gt;client, tx_buf, 129);`;
+        wireEl.innerHTML = `[START] [<strong>0x78</strong>] [ACK] [<strong>0x40 (CONTROL: GDDRAM PIXEL DATA)</strong>] [ACK] [0xFF] [0xFF] [0x19] [0x39] [0x79] [0xFF] ... (128 cột dọc × 8 bit sáng đảo màu ô <strong>[ R ]</strong>) [STOP]`;
+        activePages = [2, 3, 4, 5, 7];
+      } else {
+        codeEl.innerHTML = `// Kỹ thuật Full-Frame Burst (Tối ưu 45 FPS cho Automotive HUD ở Công đoạn 1):<br/>` +
+          `uint8_t frame_tx[1025]; frame_tx[0] = <strong>0x40</strong>; // 1 byte Control 0x40 + trọn bộ 1024 bytes (8 Pages × 128 Cột)<br/>` +
+          `memcpy(&amp;frame_tx[1], fb_128x64, 1024);<br/>` +
+          `i2c_master_send(module-&gt;client, frame_tx, 1025); // Chạy I2C1 400kHz chỉ tốn ~22ms!`;
+        wireEl.innerHTML = `[START] [<strong>0x78</strong>] [ACK] [<strong>0x40 (PIXEL STREAM)</strong>] [ACK] [1024 bytes liên tiếp lấp đầy từ Page 0 Col 0 → Page 7 Col 127 trong 1 giao dịch DMA/FIFO duy nhất!] [STOP]`;
+        activePages = [0, 1, 2, 3, 4, 5, 6, 7];
+      }
+
+      pagesEl.innerHTML = pageDesc.map((txt, idx) => {
+        const hit = activePages.includes(idx);
+        const isYellow = idx <= 1;
+        const bg = hit ? (isYellow ? 'rgba(250,204,21,0.24)' : 'rgba(56,189,248,0.24)') : '#0b1322';
+        const bd = hit ? (isYellow ? '#facc15' : '#38bdf8') : '#1e293b';
+        const fg = hit ? (isYellow ? '#fef08a' : '#bae6fd') : '#64748b';
+        return `<div style="padding:4px 7px;border-radius:4px;border:1px solid ${bd};background:${bg};color:${fg};text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${hit ? '▶ ' : '  '}${txt}</div>`;
+      }).join('');
+    }
+
+    // Init simulators on load
+    renderCockpit();
+    updateFrameInspector();
+    oledLabRun('init', null);
+  </script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 284" width="980" height="284" font-family="Segoe UI, Inter, -apple-system, Arial, sans-serif">
+  <defs>
+    <marker id="pArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <filter id="sh" x="-2%" y="-4%" width="104%" height="112%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="980" height="284" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+
+  <!-- ==================== ROW 1 ==================== -->
+  <!-- Stage 0 -->
+  <g filter="url(#sh)">
+    <rect x="18" y="18" width="216" height="106" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+    <text x="30" y="38" font-size="10.8" font-weight="800" fill="#0284c7">CÔNG ĐOẠN 0 · YOCTO BSP</text>
+    <text x="30" y="57" font-size="12.2" font-weight="700" fill="#0f172a">OS, EGLFS, UART0 &amp; I2C1</text>
+    <text x="30" y="74" font-size="10.4" fill="#475569">ttyAMA0 · i2c-1 (0x3C) · ov5647</text>
+    <rect x="30" y="88" width="192" height="22" rx="5" fill="#e0f2fe"/>
+    <text x="38" y="103" font-size="10.2" font-weight="700" fill="#0369a1">★ Gate 0: HDMI, UART &amp; I2C 3C</text>
+  </g>
+  <line x1="234" y1="71" x2="254" y2="71" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 1: DTB & Kernel Driver SSD1306 -->
+  <g filter="url(#sh)">
+    <rect x="258" y="18" width="216" height="106" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+    <text x="270" y="38" font-size="10.8" font-weight="800" fill="#d97706">CÔNG ĐOẠN 1 · DTB &amp; DRIVER</text>
+    <text x="270" y="57" font-size="12.2" font-weight="700" fill="#0f172a">Overlay &amp; ssd1306_ipc.ko</text>
+    <text x="270" y="74" font-size="10.4" fill="#475569">Trace i2c_master_send · /dev node</text>
+    <rect x="270" y="88" width="192" height="22" rx="5" fill="#fef3c7"/>
+    <text x="278" y="103" font-size="10.2" font-weight="700" fill="#b45309">✓ Gate 1: i2c-1 UU &amp; OLED Boot</text>
+  </g>
+  <line x1="474" y1="71" x2="494" y2="71" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 2: STM32 Layer 1 & 2 -->
+  <g filter="url(#sh)">
+    <rect x="498" y="18" width="216" height="106" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+    <text x="510" y="38" font-size="10.8" font-weight="800" fill="#d97706">CÔNG ĐOẠN 2 · STM32 HAL</text>
+    <text x="510" y="57" font-size="12.2" font-weight="700" fill="#0f172a">Tầng MCAL &amp; Sensor Filter</text>
+    <text x="510" y="74" font-size="10.4" fill="#475569">ADC DMA B10K · TIM4 HC-SR04</text>
+    <rect x="510" y="88" width="192" height="22" rx="5" fill="#fef3c7"/>
+    <text x="518" y="103" font-size="10.2" font-weight="700" fill="#b45309">✓ Gate 2: 0% Delay &amp; Bắt Đứt Dây</text>
+  </g>
+  <line x1="714" y1="71" x2="734" y2="71" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 3: STM32 COM/SWC + Service 1 -->
+  <g filter="url(#sh)">
+    <rect x="738" y="18" width="224" height="106" rx="9" fill="#ffffff" stroke="#0d9488" stroke-width="1.6"/>
+    <text x="750" y="38" font-size="10.8" font-weight="800" fill="#0d9488">CÔNG ĐOẠN 3 · BUS SERVICE 1</text>
+    <text x="750" y="57" font-size="12.2" font-weight="700" fill="#0f172a">EV Physics &amp; can-gateway</text>
+    <text x="750" y="74" font-size="10.4" fill="#475569">0xAA 0x55 20Hz · Unix Socket</text>
+    <rect x="750" y="88" width="200" height="22" rx="5" fill="#ccfbf1"/>
+    <text x="758" y="103" font-size="10.2" font-weight="700" fill="#0f766e">✓ Gate 3: 10k Gói 0% Lỗi CRC</text>
+  </g>
+
+  <path d="M 850 124 L 850 142 L 126 142 L 126 158" fill="none" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#pArr)"/>
+
+  <!-- ==================== ROW 2 ==================== -->
+  <!-- Stage 4: Service 2 (vcu-core) + Service 3 (ipc-oled-hud) -->
+  <g filter="url(#sh)">
+    <rect x="18" y="160" width="216" height="106" rx="9" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+    <text x="30" y="180" font-size="10.8" font-weight="800" fill="#059669">CÔNG ĐOẠN 4 · VCU &amp; OLED</text>
+    <text x="30" y="199" font-size="12.2" font-weight="700" fill="#0f172a">vcu-core &amp; ipc-oled-hud</text>
+    <text x="30" y="216" font-size="10.4" fill="#475569">2-Trip DTC · SHM · P-R-N-D OLED</text>
+    <rect x="30" y="230" width="192" height="22" rx="5" fill="#d1fae5"/>
+    <text x="38" y="245" font-size="10.2" font-weight="700" fill="#047857">✓ Gate 4: Đổi số lên OLED thật!</text>
+  </g>
+  <line x1="234" y1="213" x2="254" y2="213" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 5: Service 5 (ipc-hmi-cluster Qt/QML) -->
+  <g filter="url(#sh)">
+    <rect x="258" y="160" width="216" height="106" rx="9" fill="#ffffff" stroke="#4f46e5" stroke-width="1.6"/>
+    <text x="270" y="180" font-size="10.8" font-weight="800" fill="#4f46e5">CÔNG ĐOẠN 5 · QT/QML HMI</text>
+    <text x="270" y="199" font-size="12.2" font-weight="700" fill="#0f172a">ipc-hmi-cluster 60FPS HDMI</text>
+    <text x="270" y="216" font-size="10.4" fill="#475569">Sweep 2s · Eco/Norm/Sport · ASIL</text>
+    <rect x="270" y="230" width="192" height="22" rx="5" fill="#e0e7ff"/>
+    <text x="278" y="245" font-size="10.2" font-weight="700" fill="#4338ca">✓ Gate 5: Kill UI tự hồi &lt;0.5s</text>
+  </g>
+  <line x1="474" y1="213" x2="494" y2="213" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 6: Service 4 (ipc-rearcam) -->
+  <g filter="url(#sh)">
+    <rect x="498" y="160" width="216" height="106" rx="9" fill="#ffffff" stroke="#0d9488" stroke-width="1.6"/>
+    <text x="510" y="180" font-size="10.8" font-weight="800" fill="#0d9488">CÔNG ĐOẠN 6 · ADAS LÙI XE</text>
+    <text x="510" y="199" font-size="12.2" font-weight="700" fill="#0f172a">ipc-rearcam CSI + Radar</text>
+    <text x="510" y="216" font-size="10.4" fill="#475569">OV5647 + Vạch đỗ xe HC-SR04</text>
+    <rect x="510" y="230" width="192" height="22" rx="5" fill="#ccfbf1"/>
+    <text x="518" y="245" font-size="10.2" font-weight="700" fill="#0f766e">✓ Gate 6: Vào R bung Cam+OLED</text>
+  </g>
+  <line x1="714" y1="213" x2="734" y2="213" stroke="#0284c7" stroke-width="1.8" marker-end="url(#pArr)"/>
+
+  <!-- Stage 7: Production Packaging -->
+  <g filter="url(#sh)">
+    <rect x="738" y="160" width="224" height="106" rx="9" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+    <text x="750" y="180" font-size="10.8" font-weight="800" fill="#059669">CÔNG ĐOẠN 7 · PRODUCTION</text>
+    <text x="750" y="199" font-size="12.2" font-weight="700" fill="#0f172a">5 Recipes, Watchdog &amp; Boot</text>
+    <text x="750" y="216" font-size="10.4" fill="#475569">meta-rpi3-ipc · Cold-Boot &lt;2s</text>
+    <rect x="750" y="230" width="200" height="22" rx="5" fill="#d1fae5"/>
+    <text x="758" y="245" font-size="10.2" font-weight="700" fill="#047857">✓ Gate 7: Rút điện cắm lại chạy!</text>
+  </g>
+</svg>

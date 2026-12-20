@@ -1,0 +1,37 @@
+# ==============================================================================
+# @file  rpi3-smartcam.service
+# @brief Unit file quản lý dịch vụ Camera Thông Minh RPi3-SmartCam qua systemd.
+# @note  Đặt tại `/lib/systemd/system/rpi3-smartcam.service` hoặc `/etc/systemd/system/`.
+#        Cấu hình IP Laptop nằm riêng ở `/etc/default/rpi3-smartcam` để dễ đổi IP
+#        mà không bao giờ phải sửa file .service hay biên dịch lại C++!
+# ==============================================================================
+
+[Unit]
+Description=RPi3-SmartCam Commercial Daemon (OV5647 + ISP 3A + HW H.264 + Motion)
+# Đợi mạng Wi-Fi / Ethernet sẵn sàng rồi mới khởi chạy luồng phát RTP/UDP
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+# Giá trị mặc định nếu chưa tạo file /etc/default/rpi3-smartcam
+Environment="SMARTCAM_OPTS=--host 127.0.0.1 --port 5000 --event-dir /tmp/events --thresh 2.5 --post-sec 8"
+# Dấu trừ `-` phía trước giúp systemd không báo lỗi nếu file cấu hình tùy chọn chưa tồn tại
+EnvironmentFile=-/etc/default/rpi3-smartcam
+ExecStart=/usr/bin/smartcam_app $SMARTCAM_OPTS
+
+# Gửi tín hiệu SIGTERM khi stop/reboot để C++ kịp bắn EOS khóa bảng mục lục MOOV của file .mp4!
+KillSignal=SIGTERM
+TimeoutStopSec=10
+
+# Tự động hồi sinh sau 3 giây nếu tiến trình gặp sự cố bất ngờ (Watchdog phần mềm)
+Restart=always
+RestartSec=3
+
+# Đẩy thẳng stdout/stderr vào journald (xem bằng: journalctl -u rpi3-smartcam -f)
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

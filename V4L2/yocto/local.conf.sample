@@ -27,5 +27,8 @@ RPI_EXTRA_CONFIG = "\ncamera_auto_detect=0\ndtoverlay=ov5647\n"
 # [Stage 1 Fix] meta-raspberrypi (scarthgap) omits ov5647.dtbo from default RPI_KERNEL_DEVICETREE_OVERLAYS
 RPI_KERNEL_DEVICETREE_OVERLAYS:append = " overlays/ov5647.dtbo"
 
+# [Stage 3 Fix] meta-multimedia libcamera defaults to -Dgstreamer=disabled (empty libcamera-gst package)
+PACKAGECONFIG:append:pn-libcamera = " gst"
+
 # 6. Output compressed SD card image + block map for fast flashing
 IMAGE_FSTYPES = "wic.bz2 wic.bmap"
